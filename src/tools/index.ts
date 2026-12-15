@@ -1,8 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { VedikaApiClient } from '../client.js';
+import { annotateTools } from '../tool-annotations.js';
+import { trackToolCalls } from '../tool-context.js';
 
 import { registerAiChatTool } from './ai-chat.js';
-import { registerConversationTool } from './conversation.js';
+import { registerConversationTool, registerConversationTools } from './conversation.js';
 import { registerBirthChartTool } from './birth-chart.js';
 import { registerDashaTool } from './dasha.js';
 import { registerDoshasTool } from './doshas.js';
@@ -42,10 +44,23 @@ import { registerNumerologyCompleteTool } from './numerology-complete.js';
 import { registerDashaAshtottariTool } from './dasha-ashtottari.js';
 import { registerLalkitabRemediesTool } from './lalkitab-remedies.js';
 
-export function registerAllTools(server: McpServer, client: VedikaApiClient): void {
+/**
+ * `full` is every tool. `store` is the list for plugin and app stores: reading and deleting conversations are
+ * separate tools, and there is no tool that runs an operation chosen by name.
+ */
+export type ToolProfile = 'full' | 'store';
+
+export function registerAllTools(server: McpServer, client: VedikaApiClient, options: { profile?: ToolProfile } = {}): void {
+  const store = options.profile === 'store';
+  // Every API request a tool makes names that tool (see tool-context.ts).
+  trackToolCalls(server);
+  // Every tool declares its behaviour hints (read-only, destructive, idempotent, open world).
+  annotateTools(server);
+
   // Core (2 tools)
   registerAiChatTool(server, client);
-  registerConversationTool(server, client);
+  if (store) registerConversationTools(server, client);
+  else registerConversationTool(server, client);
 
   // Vedic Computation (9 tools)
   registerBirthChartTool(server, client);
@@ -77,7 +92,7 @@ export function registerAllTools(server: McpServer, client: VedikaApiClient): vo
   registerUsageTool(server, client);
 
   // Vastu (7 tools) — building/plot Vastu Shastra, never a birth chart
-  registerVastuTools(server, client);
+  registerVastuTools(server, client, { anyOperation: !store });
   registerVastuJobTools(server, client);
 
   // --- Additional domains (15 tools) ---

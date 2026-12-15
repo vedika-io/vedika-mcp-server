@@ -54,3 +54,47 @@ export function registerConversationTool(server: McpServer, client: VedikaApiCli
     })
   );
 }
+
+const ConversationId = z.string().regex(/^[a-zA-Z0-9_-]+$/);
+
+/** The same calls as vedika_conversation, one tool for reading and one for each kind of write. */
+export function registerConversationTools(server: McpServer, client: VedikaApiClient): void {
+  const reply = (result: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] });
+  const refuse = (text: string) => ({ content: [{ type: 'text' as const, text }], isError: true as const });
+
+  server.tool(
+    'vedika_conversation_history',
+    'Read AI conversations. list returns recent active conversations (default 10, maximum 100, ordered by last activity); pass data.nextCursor to continue, even after an empty page, and stop at null. data.paginationAvailable=false means continuation is unavailable. get returns one conversation with its stored messages. Free; changes nothing.',
+    {
+      action: z.enum(['list', 'get']).describe('list=recent active conversations. get=one by ID with messages.'),
+      limit: z.number().int().min(1).max(100).optional().describe('For list only. Default: 10. Maximum: 100.'),
+      cursor: z.string().min(1).max(2048).optional().describe('For list only: pass the prior data.nextCursor unchanged.'),
+      conversationId: ConversationId.optional().describe('Required for get.'),
+    },
+    async (args) => safeTool(async () => {
+      if (args.action === 'list') {
+        const params: Record<string, string> = {};
+        if (args.limit !== undefined) params.limit = String(args.limit);
+        if (args.cursor !== undefined) params.cursor = args.cursor;
+        return reply(await client.get('/api/v1/conversations', Object.keys(params).length ? params : undefined));
+      }
+      if (args.limit !== undefined || args.cursor !== undefined) return refuse('limit and cursor are supported only for the list action.');
+      if (!args.conversationId) return refuse('conversationId is required for "get" action.');
+      return reply(await client.get(`/api/v1/conversations/${args.conversationId}`));
+    })
+  );
+
+  server.tool(
+    'vedika_conversation_extend',
+    'Keep one AI conversation for longer before it expires. Free.',
+    { conversationId: ConversationId.describe('The conversation to keep.') },
+    async (args) => safeTool(async () => reply(await client.post(`/api/v1/conversations/${args.conversationId}/extend`, {})))
+  );
+
+  server.tool(
+    'vedika_conversation_delete',
+    'Delete one AI conversation and its stored messages. This cannot be undone. Free.',
+    { conversationId: ConversationId.describe('The conversation to delete.') },
+    async (args) => safeTool(async () => reply(await client.delete(`/api/v1/conversations/${args.conversationId}`)))
+  );
+}

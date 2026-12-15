@@ -229,7 +229,7 @@ const REFERENCE_TABLE_PATHS: Record<string, string> = {
   'gate-obstructions': '/v2/astrology/vastu/reference/gate-obstructions',
 };
 
-export function registerVastuTools(server: McpServer, client: VedikaApiClient): void {
+export function registerVastuTools(server: McpServer, client: VedikaApiClient, options: { anyOperation?: boolean } = {}): void {
   server.tool(
     'vastu_reference',
     'Look up a static Vastu Shastra reference table — no calculation, no building input required. mandala-9-zone/mandala-45-devatas/mandala-64-pada = the Vastu Purusha Mandala grids and their presiding devatas. directions-8/16/32 = the compass direction system at increasing resolution. defects-catalog/remedies-catalog = known Vastu doshas (defects) and their corresponding remedies. colors-by-zone/materials-by-zone = recommended colors/materials per compass zone. gate-obstructions = the Brihat Samhita 53.76-81 table of features (road/tree/well/pillar/etc.) opposite the main gate and their verdicts. Billed reference operation.',
@@ -328,6 +328,8 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient): 
     })
   );
 
+  if (options.anyOperation === false) return;
+
   server.tool(
     'vastu_operation',
     `Call any Vastu Shastra operation directly by its path suffix under /v2/astrology/vastu/ — for the long tail of the ${VASTU_OPERATIONS.length}-operation surface not covered by the dedicated vastu_* tools. Examples: "entrance/recommend", "entrance/pada", "entrance/obstruction-check", "placement/borewell", "placement/main-gate", "score/overall", "score/zone-wise", "specialized/temple", "timing/grihapravesh", "timing/bhumi-pujan", "plot/shape", "plot/slope", "compound/wall-analysis", "elements/distribution", "plan/analyze", "plan/optimize", "direction/sun-path", "ar/true-north-calibrate". Prefer a dedicated vastu_* tool when your need matches one.`,
@@ -354,8 +356,8 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient): 
       // Verb parity: the 11 `reference/*` tables (10 original +
       // `reference/gate-obstructions`) are GET-only (POST -> 405) and
       // `direction/declination` is a GET+POST dual whose verified path is
-      // GET-with-query; rules/versions is GET-only. Everything else is POST. Kept in
-      // sync with VASTU_GET_REFERENCE_ROUTES + VASTU_DUAL_ROUTE in vastu.rs.
+      // GET-with-query; rules/versions is GET-only. Everything else is POST. Kept
+      // in step with the server-side reference-route and dual-route lists.
       const isGet = op.startsWith('reference/') || op === 'direction/declination' || op === 'rules/versions';
       let result: unknown;
       if (isGet) {

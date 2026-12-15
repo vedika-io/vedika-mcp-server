@@ -37,7 +37,7 @@ test('discovery requests credentials privately without embedding a value or chan
   assert.equal(variables[0].value, undefined);
   assert.equal(variables[0].default, undefined);
   assert.equal(variables[0].placeholder, undefined);
-  assert.equal(server.remotes, undefined);
+  assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://mcp.vedika.io/mcp' }]);
   assert.equal(server.packages[0].packageArguments, undefined);
 });
 
@@ -59,8 +59,33 @@ test('AI discovery copy states conditional coverage and directs users to current
   const toolRow = readme.split('\n').find(line => line.startsWith('| `vedika_ai_chat` |'));
   assert.ok(toolRow);
   assert.equal(unsupported.test(toolRow), false);
-  const pricingUrl = /https:\/\/vedika\.io\/pricing/;
-  assert.match(source, pricingUrl);
-  assert.match(toolRow, pricingUrl);
+  assert.ok(source.includes('https://vedika.io/pricing'));
+  assert.ok(toolRow.includes('https://vedika.io/pricing'));
   assert.equal(unsupported.test('precision-validated chart computation (30 languages)'), true);
+});
+
+test('README install examples pin the version being published', () => {
+  const manifest = readJson('package.json');
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const pins = [...readme.matchAll(/@vedika-io\/mcp-server@(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  assert.ok(pins.length >= 4, 'expected the install examples to pin a version');
+  assert.deepEqual([...new Set(pins)], [manifest.version]);
+  assert.ok(readme.includes(`pin \`@${manifest.version}\``));
+});
+
+test('CHANGELOG is one list, newest first, and starts at the package version', () => {
+  const manifest = readJson('package.json');
+  const log = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  assert.equal(/^# \d/m.test(log), false, 'old "# 2.0.x" style headings must not return');
+  const versions = [...log.matchAll(/^## \[(\d+)\.(\d+)\.(\d+)\]/gm)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+  assert.equal(versions[0]!.join('.'), manifest.version);
+  for (let i = 1; i < versions.length; i++) {
+    const [a, b] = [versions[i - 1]!, versions[i]!];
+    assert.ok(a[0]! > b[0]! || (a[0] === b[0] && (a[1]! > b[1]! || (a[1] === b[1] && a[2]! > b[2]!))), `${a.join('.')} must be above ${b.join('.')}`);
+  }
+});
+
+test('the AI chat tool tells an agent to ask the user and call again on the same conversation', () => {
+  const source = readFileSync(new URL('../src/tools/ai-chat.ts', import.meta.url), 'utf8');
+  assert.ok(source.includes('If the answer lists questions for the user, ask the user, then call again with the same conversationId'));
 });

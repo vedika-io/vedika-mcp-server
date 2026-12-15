@@ -1,5 +1,6 @@
 import { VedikaApiError } from './errors.js';
 import { SafeToolInputError } from './tool-wrapper.js';
+import { toolHeaders } from './tool-context.js';
 import { MCP_SERVER_USER_AGENT } from './version.js';
 
 const PUBLIC_API_ORIGIN = 'https://api.vedika.io';
@@ -39,8 +40,14 @@ export class VedikaApiClient {
   private readonly apiKey: string;
   private readonly baseUrl: string;
 
-  constructor() {
-    const apiKey = process.env['VEDIKA_API_KEY'];
+  /**
+   * With no argument the key and base URL come from the environment (stdio server).
+   * A host that serves many callers (the remote gateway Worker) passes the caller's own
+   * key here, so no process-wide state is read or shared. The base URL is still only the
+   * canonical API origin: `resolveVedikaBaseUrl` runs on whatever is given.
+   */
+  constructor(options?: { apiKey: string; baseUrl?: string }) {
+    const apiKey = options ? options.apiKey : process.env['VEDIKA_API_KEY'];
     if (!apiKey) {
       throw new Error(
         'VEDIKA_API_KEY environment variable is required.\n' +
@@ -49,7 +56,7 @@ export class VedikaApiClient {
       );
     }
     this.apiKey = apiKey;
-    this.baseUrl = resolveVedikaBaseUrl(process.env['VEDIKA_BASE_URL']);
+    this.baseUrl = resolveVedikaBaseUrl(options ? options.baseUrl : process.env['VEDIKA_BASE_URL']);
   }
 
   async post<T = unknown>(path: string, body: Record<string, unknown>, timeoutMs = 30_000, idempotencyKey?: string): Promise<T> {
@@ -136,8 +143,28 @@ export class VedikaApiClient {
       if (opts.body) fetchOpts.body = JSON.stringify(opts.body);
 
       const res = await fetch(url, fetchOpts);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new VedikaApiError(res.status, data);
+      // An empty body (204, a bodiless DELETE) is an empty result. A body that is
+      // there but is not JSON is a failure on a 2xx: a proxy or CDN error page must
+      // never reach the model as an empty success. The upstream text is not echoed.
+      let text = '';
+      try {
+        text = await res.text();
+      } catch (readErr) {
+        if (res.ok) throw readErr;
+      }
+      let data: unknown = {};
+      let parsed = true;
+      if (text.trim() !== '') {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          parsed = false;
+        }
+      }
+      if (!res.ok) throw new VedikaApiError(res.status, parsed ? data : {});
+      if (!parsed) {
+        throw new Error(`Vedika API returned a response that is not JSON (HTTP ${res.status}). Try again later.`);
+      }
       return data as T;
     } catch (err) {
       if (err instanceof VedikaApiError) throw err;
@@ -158,6 +185,7 @@ export class VedikaApiClient {
       'Authorization': `Bearer ${this.apiKey}`,
       ...(requestId === undefined ? {} : { 'x-request-id': requestId }),
       'User-Agent': MCP_SERVER_USER_AGENT,
+      ...toolHeaders(),
     };
   }
 }

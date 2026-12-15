@@ -1,3 +1,12 @@
+const IMAGE_INPUT_MESSAGES: Readonly<Record<string, string>> = {
+  IMAGE_INPUT_REQUIRES_PRO_ULTRA: 'Image input needs speed "pro-ultra". Set speed to "pro-ultra" or remove the images. You were not charged.',
+  IMAGE_INPUT_TOO_MANY: 'Send at most 5 images per request.',
+  IMAGE_INPUT_TOO_LARGE: 'Each image must be 5 MB or smaller once decoded.',
+  IMAGE_INPUT_UNSUPPORTED_TYPE: 'Images must be JPEG, PNG, WebP or GIF. For a HEIC/HEIF photo, send a JPEG or PNG.',
+  IMAGE_INPUT_INVALID: 'Each image must be valid base64 matching its data URL type (data:image/jpeg;base64,...).',
+  IMAGE_INPUT_INVALID_URL: 'Image URLs must be public https URLs.',
+};
+
 export class VedikaApiError extends Error {
   constructor(
     public readonly status: number,
@@ -42,8 +51,13 @@ export class VedikaApiError extends Error {
     const fields = VedikaApiError.fields(body);
     const code = fields.code;
     switch (status) {
-      case 400:
-        return 'Invalid request. Check the tool input against its schema.';
+      case 400: {
+        // Fixed text per known image code; nothing from the response body is echoed.
+        const image = typeof code === 'string' ? IMAGE_INPUT_MESSAGES[code] : undefined;
+        return image === undefined
+          ? 'Invalid request. Check the tool input against its schema.'
+          : `${code}: ${image}`;
+      }
       case 422:
         // Safe to resend once without the key: no charge was attempted.
         return code === 'IDEMPOTENCY_NOT_SUPPORTED'

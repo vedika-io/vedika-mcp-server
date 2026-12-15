@@ -22,7 +22,7 @@ Get your API key at [vedika.io/pricing](https://vedika.io/pricing) (starts at $1
 >
 > - Put it in the **gitignored** local settings file for your client, never the
 >   shared one. A key in a committed config is a key you have published.
-> - **Pin the version.** The examples below pin `@2.0.9`. `npx -y @vedika-io/mcp-server`
+> - **Pin the version.** The examples below pin `@2.0.11`. `npx -y @vedika-io/mcp-server`
 >   with no version resolves whatever npm currently tags `latest` on *every start*, so
 >   a bad or hijacked release runs the moment it is published, with nothing recording
 >   which version you were on.
@@ -41,7 +41,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.0.9"],
+      "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -64,7 +64,7 @@ Add to `.claude/settings.local.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.0.9"],
+      "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -81,7 +81,7 @@ Add to Cursor Settings > MCP Servers:
 {
   "vedika": {
     "command": "npx",
-    "args": ["-y", "@vedika-io/mcp-server@2.0.9"],
+    "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
     "env": {
       "VEDIKA_API_KEY": "vk_live_your_key_here"
     }
@@ -98,7 +98,7 @@ Add to `~/.windsurf/mcp_config.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.0.9"],
+      "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }

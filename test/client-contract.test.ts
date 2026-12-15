@@ -160,3 +160,13 @@ test('daily bundle sends only the date and lang the API reads', async () => {
     { method: 'GET', path: '/v2/daily/bundle', payload: {} },
   ]);
 });
+
+test('a DELETE is retried once on a 5xx and never on a 4xx', async (t) => {
+  const flaky = withClient(t, (n) => new Response(n === 1 ? '{}' : '{"deleted":true}', { status: n === 1 ? 503 : 200 }));
+  assert.deepEqual(await flaky.client.delete('/api/v1/conversations/conv-1'), { deleted: true });
+  assert.deepEqual(flaky.seen.map(s => s.method), ['DELETE', 'DELETE']);
+  assert.deepEqual(flaky.seen.map(s => s.headers.get('x-request-id')), [null, null]);
+  const gone = withClient(t, () => new Response('{}', { status: 404 }));
+  await assert.rejects(gone.client.delete('/api/v1/conversations/conv-2'), VedikaApiError);
+  assert.equal(gone.seen.length, 1, 'a 4xx DELETE must not be retried');
+});

@@ -1,8 +1,41 @@
-# 2.0.8 - 2026-10-16
+# Changelog
+
+Newest first. Each release is `## [version] - date`.
+
+## [Unreleased]
+
+### Added
+- Every tool has a `title`, from the same manifest as its behaviour hints; a tool with no title fails at start-up.
+- `registerAllTools(server, client, { profile: 'store' })`: the list for plugin and app stores. Reading, extending and deleting conversations are three tools in place of `vedika_conversation`, and `vastu_operation` is left out. The default list is unchanged.
+
+### Changed
+- `openWorldHint` is now true only for tools that can reach beyond the Vedika API: `vedika_ai_chat` (it can fetch an image link) and `vastu_operation`.
+
+## [2.0.11] - 2026-12-09
+
+### Added
+- Every tool now declares all four behaviour hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`); 43 of the 48 tools had none. Calls that neither store nor charge are read-only; a charged call is not, so a client that asks before a write also asks before a charge. `vedika_conversation` (delete), `vastu_operation` (delete) and `vastu_job_cancel` are destructive; `vastu_reference` is billed, so it is not read-only. The hints come from one manifest, `src/tool-annotations.ts`, and a tool with no entry fails at start-up.
+- `vedika_ai_chat` tells the agent what to do when an answer lists questions for the user: ask the user, then call again with the same `conversationId`.
+- `vedika_ai_chat` takes `images` (up to 5 photos: data URL, base64 or https URL; JPEG, PNG, WebP or GIF, 5 MB each) and `speed: "pro-ultra"`, which photo reading needs. The image 400 codes (`IMAGE_INPUT_REQUIRES_PRO_ULTRA`, `_TOO_MANY`, `_TOO_LARGE`, `_UNSUPPORTED_TYPE`, `_INVALID`, `_INVALID_URL`) now reach the agent with a fixed message instead of the generic "Invalid request".
+- `server.json` lists the hosted server (`https://mcp.vedika.io/mcp`, Streamable HTTP) under `remotes`, next to the npm package.
+
+### Changed
+- README examples pin `@2.0.11`.
+- This file is one list, newest first, in one heading style (it mixed two).
+
+## [2.0.10] - 2026-12-04
+
+- Sends the tool name and a per-process session id with each request so per-tool usage can be measured; no tool arguments or results are sent.
+
+## [2.0.9] - 2026-10-29
+
+Discovery metadata, tool descriptions and pinned installation examples changed; API request and response behaviour is unchanged.
+
+## [2.0.8] - 2026-10-16
 
 - Send the API key only as `Authorization: Bearer`. The legacy `x-api-key` header is no longer sent alongside it. The API accepts both, so nothing changes for you.
 
-# 2.0.7 release candidate - 2026-10-13
+## [2.0.7] - 2026-10-13
 
 - Typed `vastu_job_submit`, `vastu_job_status`, `vastu_job_results`, `vastu_job_cancel` and `vastu_job_artifact` tools, with input/output schemas and completed-artifact MCP resources.
 - Bulk plan-analyze and plan-report workflow, retained idempotency keys, maximum quotes and exact per-item billing receipts.
@@ -15,8 +48,6 @@
 - `VEDIKA_BASE_URL` may also be `https://api.vedika.io/sandbox` for the free sandbox. Any other value is still refused at startup.
 - README: current tool inventory (including Vastu), `VEDIKA_BASE_URL`, error handling, retry and idempotency behaviour.
 - Raise the `fast-uri` override from 3.1.6 to 3.1.8: 3.1.6 is inside the vulnerable range and `npm audit` reported two high findings; it now reports none.
-
-# Changelog
 
 ## [2.0.6] - 2026-09-17
 
