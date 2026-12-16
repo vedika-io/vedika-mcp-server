@@ -118,6 +118,14 @@ Add to `~/.windsurf/mcp_config.json`:
 
 ## Tools
 
+### Reports and voice (3 tools)
+
+| Tool | Description | Cost |
+|------|-------------|------|
+| `vedika_report_catalog` | The report types the API can produce | Free |
+| `vedika_report` | One report; the janam kundli comes back as a PDF file | Charged per report |
+| `vedika_voice_ask` | Ask by recording and get a spoken answer (not in the store list) | Charged per call |
+
 ### Core
 
 | Tool | Description | Cost |

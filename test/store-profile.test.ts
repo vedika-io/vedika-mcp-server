@@ -52,7 +52,8 @@ test('only a tool that can fetch a caller-chosen link is open world', async (t) 
 test('the default list is unchanged', async (t) => {
   const { tools } = await serve(t);
   const names = tools.map((tool) => tool.name);
-  assert.equal(names.length, 48);
+  assert.equal(names.length, 51);
+  assert.ok(names.includes('vedika_voice_ask'));
   assert.ok(names.includes('vastu_operation'));
   assert.ok(names.includes('vedika_conversation'));
 });
@@ -62,7 +63,8 @@ test('store: no run-anything tool, and no description points at a tool that is n
   const names = new Set(tools.map((tool) => tool.name));
   assert.equal(names.has('vastu_operation'), false);
   assert.equal(names.has('vedika_conversation'), false);
-  assert.equal(tools.length, 49);
+  assert.equal(tools.length, 51);
+  assert.equal(names.has('vedika_voice_ask'), false);
   for (const tool of tools) {
     for (const [mentioned] of JSON.stringify(tool).matchAll(/\b(?:vedika|vastu)_[a-z_]*[a-z]\b/g)) {
       if (mentioned.startsWith('vedika_') || mentioned.startsWith('vastu_')) {

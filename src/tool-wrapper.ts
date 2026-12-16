@@ -3,7 +3,12 @@ import { VedikaApiError } from './errors.js';
 /** Only fixed local validation messages may use this type. */
 export class SafeToolInputError extends Error {}
 
-type McpResult = { content: Array<{ type: 'text'; text: string }>; isError?: true };
+export type McpContent =
+  | { type: 'text'; text: string }
+  | { type: 'audio'; data: string; mimeType: string }
+  | { type: 'resource'; resource: { uri: string; mimeType: string; blob: string } };
+
+type McpResult = { content: McpContent[]; isError?: true };
 
 export async function safeTool(fn: () => Promise<McpResult>): Promise<McpResult> {
   try {

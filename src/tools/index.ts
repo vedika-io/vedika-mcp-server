@@ -26,6 +26,8 @@ import { registerCalendarTool } from './calendar.js';
 import { registerUsageTool } from './usage.js';
 import { registerVastuJobTools } from './vastu-jobs.js';
 import { registerVastuTools } from './vastu.js';
+import { registerReportTools } from './reports.js';
+import { registerVoiceTool } from './voice.js';
 
 // Additional domain tools
 import { registerTarotDrawTool } from './tarot-draw.js';
@@ -46,7 +48,7 @@ import { registerLalkitabRemediesTool } from './lalkitab-remedies.js';
 
 /**
  * `full` is every tool. `store` is the list for plugin and app stores: reading and deleting conversations are
- * separate tools, and there is no tool that runs an operation chosen by name.
+ * separate tools, there is no tool that runs an operation chosen by name, and none that generates audio.
  */
 export type ToolProfile = 'full' | 'store';
 
@@ -123,4 +125,9 @@ export function registerAllTools(server: McpServer, client: VedikaApiClient, opt
   // Bundles (2 tools)
   registerDailyBundleTool(server, client);
   registerNumerologyCompleteTool(server, client);
+
+  // Reports (2 tools)
+  registerReportTools(server, client);
+  // Voice (1 tool). Stores do not list tools that generate audio.
+  if (!store) registerVoiceTool(server, client);
 }

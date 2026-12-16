@@ -26,7 +26,7 @@ const CHARGED_TOOLS = [
   'vedika_divisional_charts', 'vedika_doshas', 'vedika_health_ayurvedic', 'vedika_horoscope', 'vedika_human_design_chart',
   'vedika_lalkitab_remedies', 'vedika_matrimony_match', 'vedika_muhurta', 'vedika_numerology_complete', 'vedika_numerology',
   'vedika_panchang', 'vedika_spiritual_deity', 'vedika_spiritual_mantra', 'vedika_strength', 'vedika_varshaphal',
-  'vedika_western_progressions', 'vedika_western_relationship', 'vedika_western_solar_return', 'vedika_western_transits',
+  'vedika_report', 'vedika_western_progressions', 'vedika_western_relationship', 'vedika_western_solar_return', 'vedika_western_transits',
   'vastu_audit_floor_plan', 'vastu_room_placement', 'vastu_mandala_project', 'vastu_declination', 'vastu_reference',
 ] as const;
 
@@ -38,7 +38,9 @@ export const TOOL_ANNOTATIONS: Readonly<Record<string, ToolHints>> = {
   vastu_job_status: FREE_READ,
   vastu_job_results: FREE_READ,
   vastu_job_artifact: FREE_READ,
+  vedika_report_catalog: FREE_READ,
   // A new answer or record each time.
+  vedika_voice_ask: CHARGED_REPEATS,
   vedika_ai_chat: { ...CHARGED_REPEATS, openWorldHint: true },
   vedika_predictions: CHARGED_REPEATS,
   vedika_tarot_draw: CHARGED_REPEATS,
@@ -82,6 +84,9 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   vedika_strength: 'Planetary strength',
   vedika_calendar: 'Hindu calendar',
   vedika_usage: 'Wallet balance and usage',
+  vedika_report_catalog: 'Report types',
+  vedika_report: 'Produce a report',
+  vedika_voice_ask: 'Ask by voice',
   vedika_tarot_draw: 'Tarot draw',
   vedika_tarot_daily: 'Daily tarot card',
   vedika_iching_cast: 'I Ching cast',

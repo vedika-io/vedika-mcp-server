@@ -72,6 +72,36 @@ export class VedikaApiClient {
     return this.requestWithRetry<T>('GET', path, { params, timeoutMs });
   }
 
+  /**
+   * A multipart upload whose reply is either audio or JSON. Charged, so it is never retried.
+   */
+  async postForm(path: string, form: FormData, timeoutMs = 90_000): Promise<
+    | { kind: 'audio'; bytes: Uint8Array; mimeType: string; costUsd: string | null }
+    | { kind: 'json'; data: unknown }
+  > {
+    // fetch writes the multipart Content-Type (with its boundary) itself.
+    const { 'Content-Type': _json, ...headers } = this.headers(undefined);
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: 'POST', headers, body: form, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs),
+    });
+    const mimeType = (res.headers.get('content-type') ?? '').split(';')[0]!.trim();
+    if (res.ok && mimeType.startsWith('audio/')) {
+      return {
+        kind: 'audio', mimeType, bytes: new Uint8Array(await res.arrayBuffer()),
+        costUsd: res.headers.get('x-vedika-voice-cost'),
+      };
+    }
+    let data: unknown;
+    try {
+      data = await res.json();
+    } catch {
+      if (!res.ok) throw new VedikaApiError(res.status, {});
+      throw new Error(`Vedika API returned a response that is not JSON (HTTP ${res.status}). Try again later.`);
+    }
+    if (!res.ok) throw new VedikaApiError(res.status, data);
+    return { kind: 'json', data };
+  }
+
   async delete<T = unknown>(path: string, timeoutMs = 15_000): Promise<T> {
     return this.requestWithRetry<T>('DELETE', path, { timeoutMs });
   }

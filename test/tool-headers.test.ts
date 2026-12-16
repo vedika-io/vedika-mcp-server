@@ -39,7 +39,7 @@ const person = (gender: 'male' | 'female') => ({
 
 test('each request a tool makes names that tool, the session and the client', async (t) => {
   const { handlers, seen } = serve(t, { name: 'claude-ai', version: '0.1.0' });
-  assert.equal(handlers.size, 48);
+  assert.equal(handlers.size, 51);
   await handlers.get('vedika_daily_bundle')!({ date: '2026-12-04' });
   await handlers.get('vedika_matrimony_match')!({ bride: person('female'), groom: person('male') });
   assert.deepEqual(seen.map(h => h.get('x-vedika-mcp-tool')), ['vedika_daily_bundle', 'vedika_matrimony_match']);

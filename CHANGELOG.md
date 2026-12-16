@@ -5,6 +5,8 @@ Newest first. Each release is `## [version] - date`.
 ## [Unreleased]
 
 ### Added
+- `vedika_report_catalog` and `vedika_report`: the Vedika reports, with the janam kundli returned as a PDF file.
+- `vedika_voice_ask`: ask by recording and get a spoken answer. Not in the store list.
 - Every tool has a `title`, from the same manifest as its behaviour hints; a tool with no title fails at start-up.
 - `registerAllTools(server, client, { profile: 'store' })`: the list for plugin and app stores. Reading, extending and deleting conversations are three tools in place of `vedika_conversation`, and `vastu_operation` is left out. The default list is unchanged.
 
