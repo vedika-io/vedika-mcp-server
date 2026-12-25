@@ -2,7 +2,7 @@
 
 Newest first. Each release is `## [version] - date`.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-16
 
 ### Added
 - `vedika_report_catalog` and `vedika_report`: the Vedika reports, with the janam kundli returned as a PDF file.
@@ -12,6 +12,7 @@ Newest first. Each release is `## [version] - date`.
 
 ### Changed
 - `openWorldHint` is now true only for tools that can reach beyond the Vedika API: `vedika_ai_chat` (it can fetch an image link) and `vastu_operation`.
+- README examples pin `@2.1.0`.
 
 ## [2.0.11] - 2026-12-09
 
