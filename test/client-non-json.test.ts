@@ -4,7 +4,7 @@ import test from 'node:test';
 import { VedikaApiClient } from '../src/client.js';
 import { VedikaApiError } from '../src/errors.js';
 
-// NEW-AUDIT-D1-21-1: doRequest turned any unreadable body into {}, so a 200 that
+// doRequest once turned any unreadable body into {}, so a 200 that
 // carried an HTML error page (a proxy, a CDN, a captive portal) reached the model as
 // an empty successful result.
 
