@@ -36,10 +36,10 @@ test('a 200 whose JSON is cut short throws', async (t) => {
   await assert.rejects(client.post('/v2/astrology/kundli', {}), /not JSON/i);
 });
 
-test('a billed POST with no key is attempted once when the 200 is not JSON', async (t) => {
+test('a billed POST is retried once when the 200 is not JSON', async (t) => {
   const { client, calls } = clientReplying(t, () => new Response(HTML, { status: 200 }));
   await assert.rejects(client.post('/v2/astrology/kundli', {}));
-  assert.equal(calls(), 1, 'a retry could charge twice');
+  assert.equal(calls(), 2);
 });
 
 test('an empty 200 and a 204 still resolve to an empty object', async (t) => {

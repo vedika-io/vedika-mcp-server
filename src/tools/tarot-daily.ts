@@ -6,7 +6,7 @@ import { safeTool } from '../tool-wrapper.js';
 export function registerTarotDailyTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_tarot_daily',
-    'Get the tarot card of the day. Returns a single card with its upright meaning, reversed meaning, keywords, element, suit, and daily guidance. Cached per day — repeated calls return the same card. Cost: $0.008/call.',
+    'Get the tarot card of the day. Returns a single card with its upright meaning, reversed meaning, keywords, element, suit, and daily guidance. Cached per day — repeated calls return the same card.',
     {
       date: z.string().optional()
         .describe('Date in YYYY-MM-DD format. Defaults to today.'),

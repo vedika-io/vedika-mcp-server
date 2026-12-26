@@ -7,7 +7,7 @@ import { safeTool } from '../tool-wrapper.js';
 export function registerVarshaphalTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_varshaphal',
-    'Vedic annual horoscope (Varshaphal / Tajaka Solar Return). Cast for the exact moment the Sun returns to its natal sidereal position each year. Uses Tajaka system with Sahams (sensitive points), Muntha (progressed ascendant), and Tajaka yogas. Different from Western Solar Return — uses sidereal zodiac. Cost: $0.006/call.',
+    'Vedic annual horoscope (Varshaphal / Tajaka Solar Return). Cast for the exact moment the Sun returns to its natal sidereal position each year. Uses Tajaka system with Sahams (sensitive points), Muntha (progressed ascendant), and Tajaka yogas. Different from Western Solar Return — uses sidereal zodiac.',
     {
       ...BirthDetailsSchema.shape,
       year: z.number().min(1900).max(2100).optional()

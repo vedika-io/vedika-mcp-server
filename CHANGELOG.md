@@ -2,7 +2,21 @@
 
 Newest first. Each release is `## [version] - date`.
 
-## [Unreleased]
+## [2.2.0] - 2026-12-25
+
+### Added
+- `vedika_ai_chat` takes everything a question to the API can: `webSearch`, `attachments` (PDF or text files, or a link to a PDF), `show` (`chart`, `art`, `card`), `memoryUserId`, `effort`, `detail`, `maxTokens`, `promptSystem`, `systemPrompt`, `responseSchema`, the `json_schema` and `spoken` formats, and `system: "vastu"`.
+- `vedika_ai_chat` also takes `stop`, `vastuContext` (a Vastu report the question is about) and `idempotencyKey`, your own retry key.
+- A chart the answer draws comes back as an SVG file, not as text in the chat.
+- `vedika_memory_read`, `vedika_memory_replace` and `vedika_memory_delete`: what is saved across chats for one end user.
+- A refused file, a wrong `show` or `effort`, memory that is off and memory that is empty each reach the agent with a fixed message that says what to do.
+
+### Fixed
+- A question longer than 5,000 characters is no longer refused here: the API's own limit applies (262,144 bytes on Pro Ultra).
+- `language` no longer says that English is the default: without it the answer follows the question.
+- Tool descriptions and the README no longer state per-call prices; the typed-in figures were higher than what is charged. Prices are at vedika.io/pricing.
+
+## [2.1.0] - 2026-12-16
 
 ### Added
 - `vedika_report_catalog` and `vedika_report`: the Vedika reports, with the janam kundli returned as a PDF file.
@@ -12,6 +26,7 @@ Newest first. Each release is `## [version] - date`.
 
 ### Changed
 - `openWorldHint` is now true only for tools that can reach beyond the Vedika API: `vedika_ai_chat` (it can fetch an image link) and `vastu_operation`.
+- README examples pin `@2.1.0`.
 
 ## [2.0.11] - 2026-12-09
 

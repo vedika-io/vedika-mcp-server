@@ -14,7 +14,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerWesternRelationshipTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_western_relationship',
-    'Western relationship astrology — synastry and composite charts for two people. Synastry overlays charts to find inter-aspects (how planets interact between two people). Composite creates a midpoint chart representing the relationship itself. Uses person1/person2 (gender-neutral). Tropical zodiac. Cost: $0.148/call.',
+    'Western relationship astrology — synastry and composite charts for two people. Synastry overlays charts to find inter-aspects (how planets interact between two people). Composite creates a midpoint chart representing the relationship itself. Uses person1/person2 (gender-neutral). Tropical zodiac.',
     {
       type: z.enum(['synastry', 'synastry-aspects', 'composite', 'composite-aspects'])
         .default('synastry')

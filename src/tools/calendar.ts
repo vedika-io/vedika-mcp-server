@@ -21,7 +21,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerCalendarTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_calendar',
-    'Vedic calendar calculations and timing. Ritu = Hindu 6-season system. Solstice = equinox/solstice dates. Anandadi Yoga = 27 yogas from tithi+weekday. Auspicious/Inauspicious Yoga = daily favorable combos. Auspicious/Inauspicious Period = time windows for activities. Gowri Nalla Neram = South Indian Choghadiya. Disha Shool = inauspicious directions per weekday. Planet Transit = current transit positions. Chandrashtama = Moon in 8th from natal Moon (avoid important work). Cost: $0.016-0.020/call.',
+    'Vedic calendar calculations and timing. Ritu = Hindu 6-season system. Solstice = equinox/solstice dates. Anandadi Yoga = 27 yogas from tithi+weekday. Auspicious/Inauspicious Yoga = daily favorable combos. Auspicious/Inauspicious Period = time windows for activities. Gowri Nalla Neram = South Indian Choghadiya. Disha Shool = inauspicious directions per weekday. Planet Transit = current transit positions. Chandrashtama = Moon in 8th from natal Moon (avoid important work).',
     {
       type: z.enum(['ritu', 'solstice', 'anandadi-yoga', 'auspicious-yoga', 'auspicious-period', 'inauspicious-period', 'gowri-nalla-neram', 'disha-shool', 'planet-transit', 'chandrashtama', 'chandrashtama-periods'])
         .describe('Calendar calculation type. See tool description for details.'),

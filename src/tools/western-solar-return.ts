@@ -13,7 +13,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerWesternSolarReturnTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_western_solar_return',
-    'Western solar return chart — cast for the exact moment the transiting Sun returns to its natal position each year (your "solar birthday"). Reveals themes for the coming year. "chart" returns full solar return chart. "positions" returns planets at solar return moment. "aspects" returns solar return chart aspects. Tropical zodiac. Cost: $0.120/call.',
+    'Western solar return chart — cast for the exact moment the transiting Sun returns to its natal position each year (your "solar birthday"). Reveals themes for the coming year. "chart" returns full solar return chart. "positions" returns planets at solar return moment. "aspects" returns solar return chart aspects. Tropical zodiac.',
     {
       type: z.enum(['chart', 'positions', 'aspects'])
         .default('chart')

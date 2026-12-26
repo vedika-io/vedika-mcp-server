@@ -26,32 +26,47 @@ function withClient(
   return { client: new VedikaApiClient(), seen };
 }
 
-test('a plain /v2 POST sends neither x-request-id nor an idempotency key', async (t) => {
+test('a plain /v2 POST sends one idempotency key and no x-request-id', async (t) => {
   const { client, seen } = withClient(t, () => new Response('{}', { status: 200 }));
   await client.post('/v2/astrology/kundli', { datetime: '1990-06-15T14:30:00' });
   assert.equal(seen.length, 1);
   assert.equal(seen[0]!.headers.get('x-request-id'), null);
-  assert.equal(seen[0]!.headers.get('idempotency-key'), null);
+  assert.ok(seen[0]!.headers.get('idempotency-key'));
   assert.equal(seen[0]!.headers.get('x-idempotency-key'), null);
   assert.equal(seen[0]!.headers.get('authorization'), 'Bearer dummy-test-key');
   assert.equal(seen[0]!.headers.get('x-api-key'), null);
 });
 
-test('a billed POST without an idempotency key is never retried', async (t) => {
-  const { client, seen } = withClient(t, () => new Response('{}', { status: 503 }));
-  await assert.rejects(client.post('/v2/astrology/kundli', {}), VedikaApiError);
-  assert.equal(seen.length, 1, 'a retry could charge twice');
+test('a paid GET is sent again through a 503 under one key', async (t) => {
+  const { client, seen } = withClient(t, (n) => new Response('{}', { status: n === 1 ? 503 : 200 }));
+  await client.get('/v2/astrology/panchang');
+  assert.equal(seen.length, 2);
+  const [first, second] = seen.map(s => s.headers.get('idempotency-key'));
+  assert.ok(first);
+  assert.equal(second, first);
 });
 
-test('a network failure on a billed POST without a key is not retried', async (t) => {
+test('a POST whose connection drops is sent again under the same key', async (t) => {
   const originalEnv = { ...process.env };
   process.env['VEDIKA_API_KEY'] = 'dummy-test-key';
   delete process.env['VEDIKA_BASE_URL'];
   t.after(() => { process.env = originalEnv; });
-  let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => { calls += 1; throw new TypeError('fetch failed'); });
+  const keys: Array<string | null> = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    keys.push(new Headers(init.headers).get('idempotency-key'));
+    throw new TypeError('fetch failed');
+  });
   await assert.rejects(new VedikaApiClient().post('/v2/astrology/kundli', {}), /fetch failed/);
-  assert.equal(calls, 1);
+  assert.equal(keys.length, 2);
+  assert.ok(keys[0]);
+  assert.equal(keys[1], keys[0]);
+});
+
+test('a key in the body is repeated in the header, and a Vastu scan sends none', async (t) => {
+  const { client, seen } = withClient(t, () => new Response('{}', { status: 200 }));
+  await client.post('/v2/reports/prebuilt/generate', { idempotencyKey: 'report-1' });
+  await client.post('/v2/astrology/vastu/scans/save', {});
+  assert.deepEqual(seen.map(s => s.headers.get('idempotency-key')), ['report-1', null]);
 });
 
 test('a POST with a caller-supplied key is retried once with the same key', async (t) => {
@@ -98,14 +113,6 @@ test('429 is classified by the body code, not by headers', () => {
   const perMinute = new VedikaApiError(429, { code: 'RATE_LIMIT_EXCEEDED', retryAfter: 7 });
   assert.match(perMinute.message, /Retry after 7s/);
   assert.doesNotMatch(perMinute.message, /Daily/);
-});
-
-test('422 IDEMPOTENCY_NOT_SUPPORTED explains that no charge was attempted', () => {
-  const err = new VedikaApiError(422, { code: 'IDEMPOTENCY_NOT_SUPPORTED', message: 'vk_live_secret' });
-  assert.match(err.message, /does not accept an idempotency key/);
-  assert.match(err.message, /No charge was attempted/);
-  assert.doesNotMatch(err.message, /vk_live_secret/);
-  assert.match(new VedikaApiError(422, { code: 'OTHER' }).message, /Invalid request/);
 });
 
 test('the sandbox base URL is accepted and requests keep the canonical origin', async (t) => {

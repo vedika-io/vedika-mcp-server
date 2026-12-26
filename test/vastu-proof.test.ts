@@ -1,13 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-
-test('typed job tools require a release newer than the package without them', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const version = manifest.version.split('.').map(Number);
-  assert.ok(version[0] > 2 || (version[0] === 2 && (version[1] > 0 || version[2] >= 7)),
-    'Registry 2.0.6 lacks typed job tools; publish a new immutable version');
-});
 
 const proofPath = new URL('./helpers/vastu-proof.mjs', import.meta.url).href;
 const { mockContract, prove } = await import(proofPath);

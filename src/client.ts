@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { VedikaApiError } from './errors.js';
 import { SafeToolInputError } from './tool-wrapper.js';
 import { toolHeaders } from './tool-context.js';
@@ -36,6 +37,20 @@ export function resolveVedikaBaseUrl(configured: string | undefined): string {
   throw failure();
 }
 
+// Vastu scan operations carry their identity in the body and refuse any retry header.
+const VASTU_SCAN_PATH = /^\/v2\/(astrology\/)?vastu\/scans\/(save|retrieve|list|delete|timelapse)$/;
+
+/**
+ * The Idempotency-Key for one call. Its own retries repeat it, so a paid call is charged once.
+ * A key already in the body is repeated in the header, because the two must not differ.
+ */
+function retryKeyFor(path: string, body?: Record<string, unknown>): string | undefined {
+  if (VASTU_SCAN_PATH.test(path.split('?')[0]!)) return undefined;
+  const own = body?.['idempotencyKey'] ?? body?.['idempotency_key'];
+  if (typeof own === 'string' && own.trim()) return /^[\x20-\x7e]+$/.test(own) ? own : undefined;
+  return randomUUID();
+}
+
 export class VedikaApiClient {
   private readonly apiKey: string;
   private readonly baseUrl: string;
@@ -68,12 +83,16 @@ export class VedikaApiClient {
     return this.requestWithRetry<T>('POST', path, { body, timeoutMs, idempotencyKey });
   }
 
+  async put<T = unknown>(path: string, body: Record<string, unknown>, timeoutMs = 15_000): Promise<T> {
+    return this.requestWithRetry<T>('PUT', path, { body, timeoutMs });
+  }
+
   async get<T = unknown>(path: string, params?: Record<string, string>, timeoutMs = 15_000): Promise<T> {
     return this.requestWithRetry<T>('GET', path, { params, timeoutMs });
   }
 
   /**
-   * A multipart upload whose reply is either audio or JSON. Charged, so it is never retried.
+   * A multipart upload whose reply is either audio or JSON. It is sent once.
    */
   async postForm(path: string, form: FormData, timeoutMs = 90_000): Promise<
     | { kind: 'audio'; bytes: Uint8Array; mimeType: string; costUsd: string | null }
@@ -82,7 +101,8 @@ export class VedikaApiClient {
     // fetch writes the multipart Content-Type (with its boundary) itself.
     const { 'Content-Type': _json, ...headers } = this.headers(undefined);
     const res = await fetch(`${this.baseUrl}${path}`, {
-      method: 'POST', headers, body: form, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs),
+      method: 'POST', headers: { ...headers, 'Idempotency-Key': randomUUID() }, body: form,
+      redirect: 'manual', signal: AbortSignal.timeout(timeoutMs),
     });
     const mimeType = (res.headers.get('content-type') ?? '').split(';')[0]!.trim();
     if (res.ok && mimeType.startsWith('audio/')) {
@@ -111,20 +131,14 @@ export class VedikaApiClient {
     path: string,
     opts: { body?: Record<string, unknown>; params?: Record<string, string>; timeoutMs: number; idempotencyKey?: string },
   ): Promise<T> {
-    // A billed POST is only retried when the caller supplied an Idempotency-Key:
-    // without one, a 5xx or a dropped connection after the server charged would
-    // charge again. GET and DELETE are retried once.
-    const maxRetries = method === 'POST' && opts.idempotencyKey === undefined ? 0 : 1;
-    // The only request id we ever send is the caller's own Idempotency-Key. On
-    // /v2 the server treats ANY caller-sent x-request-id as an idempotency
-    // claim and answers 422 IDEMPOTENCY_NOT_SUPPORTED on uncertified routes,
-    // so an automatic id on every call would fail those routes.
-    const requestId = opts.idempotencyKey;
+    // Every method is retried once: the retry carries the same Idempotency-Key.
+    const maxRetries = 1;
+    const retryKey = opts.idempotencyKey ?? retryKeyFor(path, opts.body);
     let lastError: unknown;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        return await this.doRequest<T>(method, path, opts, requestId);
+        return await this.doRequest<T>(method, path, opts, retryKey);
       } catch (err) {
         lastError = err;
         if (err instanceof VedikaApiError) {
@@ -147,7 +161,7 @@ export class VedikaApiClient {
     method: string,
     path: string,
     opts: { body?: Record<string, unknown>; params?: Record<string, string>; timeoutMs: number; idempotencyKey?: string },
-    requestId: string | undefined,
+    retryKey: string | undefined,
   ): Promise<T> {
     let url: string;
     if (method === 'GET' && opts.params) {
@@ -166,7 +180,8 @@ export class VedikaApiClient {
     try {
       const fetchOpts: RequestInit = {
         method,
-        headers: { ...this.headers(requestId), ...(opts.idempotencyKey === undefined ? {} : { 'Idempotency-Key': opts.idempotencyKey }) },
+        // x-request-id repeats only the caller's own key.
+        headers: { ...this.headers(opts.idempotencyKey), ...(retryKey === undefined ? {} : { 'Idempotency-Key': retryKey }) },
         redirect: 'manual',
         signal: controller.signal,
       };

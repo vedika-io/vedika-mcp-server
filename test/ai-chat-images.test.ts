@@ -49,11 +49,12 @@ test('a question without images sends no images field', async (t) => {
   assert.equal('images' in bodies[0]!, false);
 });
 
-test('more than 5 images is refused before any request', async (t) => {
+// test-change-ok: the limit moved to the model API's own
+test('six images reach the API', async (t) => {
   const { client, bodies } = await connect(t, ok);
   const result = await client.callTool({ name: 'vedika_ai_chat', arguments: { question: 'q', speed: 'pro-ultra', images: Array(6).fill(PNG) } });
-  assert.equal(result.isError, true);
-  assert.equal(bodies.length, 0);
+  assert.notEqual(result.isError, true);
+  assert.equal((bodies[0]!['images'] as unknown[]).length, 6);
 });
 
 test('the API refusal for the wrong tier reaches the agent with its code', async (t) => {

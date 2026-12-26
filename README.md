@@ -22,7 +22,7 @@ Get your API key at [vedika.io/pricing](https://vedika.io/pricing) (starts at $1
 >
 > - Put it in the **gitignored** local settings file for your client, never the
 >   shared one. A key in a committed config is a key you have published.
-> - **Pin the version.** The examples below pin `@2.0.11`. `npx -y @vedika-io/mcp-server`
+> - **Pin the version.** The examples below pin `@2.2.0`. `npx -y @vedika-io/mcp-server`
 >   with no version resolves whatever npm currently tags `latest` on *every start*, so
 >   a bad or hijacked release runs the moment it is published, with nothing recording
 >   which version you were on.
@@ -41,7 +41,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
+      "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -64,7 +64,7 @@ Add to `.claude/settings.local.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
+      "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -81,7 +81,7 @@ Add to Cursor Settings > MCP Servers:
 {
   "vedika": {
     "command": "npx",
-    "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
+    "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
     "env": {
       "VEDIKA_API_KEY": "vk_live_your_key_here"
     }
@@ -98,7 +98,7 @@ Add to `~/.windsurf/mcp_config.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.0.11"],
+      "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -118,109 +118,128 @@ Add to `~/.windsurf/mcp_config.json`:
 
 ## Tools
 
+Prices per call: [vedika.io/pricing](https://vedika.io/pricing).
+
 ### Reports and voice (3 tools)
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_report_catalog` | The report types the API can produce | Free |
-| `vedika_report` | One report; the janam kundli comes back as a PDF file | Charged per report |
-| `vedika_voice_ask` | Ask by recording and get a spoken answer (not in the store list) | Charged per call |
+| Tool | Description |
+|------|-------------|
+| `vedika_report_catalog` | The report types the API can produce |
+| `vedika_report` | One report; the janam kundli comes back as a PDF file |
+| `vedika_voice_ask` | Ask by recording and get a spoken answer (not in the store list) |
 
 ### Core
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_ai_chat` | Natural-language questions with Vedic, Western or KP selection and follow-up conversations. Operation and language availability depend on the route and account plan. | [Current billing terms](https://vedika.io/pricing) |
-| `vedika_conversation` | List, get, delete, or extend multi-turn conversations. | Free |
+| Tool | Description |
+|------|-------------|
+| `vedika_ai_chat` | Natural-language questions with Vedic, Western or KP selection and follow-up conversations. Operation and language availability depend on the route and account plan. [Current billing terms](https://vedika.io/pricing). |
+| `vedika_conversation` | List, get, delete, or extend multi-turn conversations. |
+| `vedika_memory_read`, `vedika_memory_replace`, `vedika_memory_delete` | What is saved across chats for one of your end users. Free. |
+
+With `speed: "pro-ultra"`, `vedika_ai_chat` also takes:
+
+| Input | What it does |
+|-------|--------------|
+| `webSearch` | Lets the answer search the web and read pages. The reply lists its `sources`. |
+| `images` | Up to 600 photos, such as a kundli or a palm: data URL, base64 or https link; 10 MB each as base64, in a request of at most 25 MB. |
+| `attachments` | Files (`title`, `mediaType`, `data` or `url`): PDF as base64 or https link, or text, CSV, Markdown or JSON as text. No limit on files or pages beyond the 25 MB request body. |
+| `vastuContext` | A Vastu report the question is about: `{"report": …}`, or `{"reportRef": {"type": "upload", "id": …}}` for an uploaded PDF. |
+| `show` | `chart` and `art` come back as SVG files, `card` as data beside the answer. |
+| `memoryUserId` | Uses what is saved for this end user, when cross-chat memory is on for the key. |
+| `responseSchema` | With `responseFormat: "json_schema"`, the answer is JSON in your shape. |
+
+On every speed it also takes `stop` (one stop sequence, or up to 4) and `idempotencyKey`: the same key with the same question within 6 hours returns the first answer, free.
+
+Your own tools stay in your agent: it can call them itself, before or after it asks Vedika.
 
 ### Vedic Computation
 
-| Tool | Types | Cost |
-|------|-------|------|
-| `vedika_birth_chart` | kundli, birth-chart, planetary-positions, house-cusps, ascendant, birth-details | $0.016-0.028 |
-| `vedika_dasha` | vimshottari, mahadasha, antardasha, pratyantardasha, yogini | $0.016-0.028 |
-| `vedika_doshas` | mangal, kaal-sarp, pitru, nadi, all, sade-sati, sade-sati-advanced | $0.016-0.040 |
-| `vedika_compatibility` | guna-milan, kundali, nakshatra-porutham, thirumana-porutham | $0.040-0.048 |
-| `vedika_panchang` | full, tithi, nakshatra, yoga, karana | $0.012 |
-| `vedika_muhurta` | choghadiya, hora, rahu-kaal, gulika-kaal, yamaghanta, abhijit, brahma, durmuhurta, combined, auspicious | $0.012-0.020 |
-| `vedika_divisional_charts` | D2-D60 (15 charts: Hora, Drekkana, Chaturthamsa, Saptamsa, Navamsa, Dashamsa, Dwadashamsa, Shodasamsa, Vimsamsa, Chaturvimsamsa, Bhamsa, Trimsamsa, Khavedamsa, Akshavedamsa, Shashtiamsa) | $0.005 |
-| `vedika_predictions` | daily, weekly, monthly, quarterly, yearly | $0.020-0.088 |
-| `vedika_ashtakavarga` | planet (Bhinnashtakavarga), sarva (Sarvashtakavarga) | $0.025 |
+| Tool | Types |
+|------|-------|
+| `vedika_birth_chart` | kundli, birth-chart, planetary-positions, house-cusps, ascendant, birth-details |
+| `vedika_dasha` | vimshottari, mahadasha, antardasha, pratyantardasha, yogini |
+| `vedika_doshas` | mangal, kaal-sarp, pitru, nadi, all, sade-sati, sade-sati-advanced |
+| `vedika_compatibility` | guna-milan, kundali, nakshatra-porutham, thirumana-porutham |
+| `vedika_panchang` | full, tithi, nakshatra, yoga, karana |
+| `vedika_muhurta` | choghadiya, hora, rahu-kaal, gulika-kaal, yamaghanta, abhijit, brahma, durmuhurta, combined, auspicious |
+| `vedika_divisional_charts` | D2-D60 (15 charts: Hora, Drekkana, Chaturthamsa, Saptamsa, Navamsa, Dashamsa, Dwadashamsa, Shodasamsa, Vimsamsa, Chaturvimsamsa, Bhamsa, Trimsamsa, Khavedamsa, Akshavedamsa, Shashtiamsa) |
+| `vedika_predictions` | daily, weekly, monthly, quarterly, yearly |
+| `vedika_ashtakavarga` | planet (Bhinnashtakavarga), sarva (Sarvashtakavarga) |
 
 ### Western Astrology
 
-| Tool | Types | Cost |
-|------|-------|------|
-| `vedika_western_transits` | chart, positions, aspects | $0.064 |
-| `vedika_western_progressions` | chart, positions, aspects | $0.092 |
-| `vedika_western_solar_return` | chart, positions, aspects | $0.120 |
-| `vedika_western_relationship` | synastry, synastry-aspects, composite, composite-aspects | $0.148 |
+| Tool | Types |
+|------|-------|
+| `vedika_western_transits` | chart, positions, aspects |
+| `vedika_western_progressions` | chart, positions, aspects |
+| `vedika_western_solar_return` | chart, positions, aspects |
+| `vedika_western_relationship` | synastry, synastry-aspects, composite, composite-aspects |
 
 ### Cross-System (3 tools)
 
-| Tool | Types | Cost |
-|------|-------|------|
-| `vedika_horoscope` | Vedic daily/weekly/monthly; Western daily or advanced daily | Verify current API pricing |
-| `vedika_numerology` | life-path, destiny, personality, soul-urge, personal-year, complete, compatibility | $0.003-0.010 |
-| `vedika_varshaphal` | Vedic annual solar return (Tajaka system) | $0.006 |
+| Tool | Types |
+|------|-------|
+| `vedika_horoscope` | Vedic daily/weekly/monthly; Western daily or advanced daily |
+| `vedika_numerology` | life-path, destiny, personality, soul-urge, personal-year, complete, compatibility |
+| `vedika_varshaphal` | Vedic annual solar return (Tajaka system) |
 
 ### Supplementary
 
-| Tool | Types | Cost |
-|------|-------|------|
-| `vedika_strength` | chandra-bala, tara-bala, upagraha, planet-relationship, shadbala | $0.020 |
-| `vedika_calendar` | ritu, solstice, anandadi-yoga, auspicious-yoga, auspicious-period, inauspicious-period, gowri-nalla-neram, disha-shool, planet-transit, chandrashtama, chandrashtama-periods | $0.016-0.020 |
+| Tool | Types |
+|------|-------|
+| `vedika_strength` | chandra-bala, tara-bala, upagraha, planet-relationship, shadbala |
+| `vedika_calendar` | ritu, solstice, anandadi-yoga, auspicious-yoga, auspicious-period, inauspicious-period, gowri-nalla-neram, disha-shool, planet-transit, chandrashtama, chandrashtama-periods |
 
 ### Tarot & Divination
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_tarot_draw` | Draw tarot cards in single, three-card, celtic-cross, horseshoe, relationship, or career spreads. Rider-Waite, Thoth, or Marseille decks. | $0.020-0.048 |
-| `vedika_tarot_daily` | Card of the day with meanings, keywords, and daily guidance. Cached per day. | $0.008 |
-| `vedika_iching_cast` | Cast an I Ching hexagram (yarrow or coin method). Primary hexagram + changing lines + transformed hexagram. | $0.012 |
+| Tool | Description |
+|------|-------------|
+| `vedika_tarot_draw` | Draw tarot cards in single, three-card, celtic-cross, horseshoe, relationship, or career spreads. Rider-Waite, Thoth, or Marseille decks. |
+| `vedika_tarot_daily` | Card of the day with meanings, keywords, and daily guidance. Cached per day. |
+| `vedika_iching_cast` | Cast an I Ching hexagram (yarrow or coin method). Primary hexagram + changing lines + transformed hexagram. |
 
 ### Chinese Astrology
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_chinese_zodiac` | Chinese zodiac animal, element, yin/yang, lucky numbers/colors, compatible/incompatible animals. Accounts for Chinese New Year dates. | $0.003 |
-| `vedika_chinese_bazi` | Basic Ba Zi chart from a timezone-free datetime: Year/Month/Day/Hour pillars, Day Master, dominant element, and Five Element balance. Timezone-bearing input is held while accepted civil, zoned, or solar-time semantics remain unresolved. | Verify current API pricing |
+| Tool | Description |
+|------|-------------|
+| `vedika_chinese_zodiac` | Chinese zodiac animal, element, yin/yang, lucky numbers/colors, compatible/incompatible animals. Accounts for Chinese New Year dates. |
+| `vedika_chinese_bazi` | Basic Ba Zi chart from a timezone-free datetime: Year/Month/Day/Hour pillars, Day Master, dominant element, and Five Element balance. Timezone-bearing input is held while accepted civil, zoned, or solar-time semantics remain unresolved. |
 
 ### Alternative Systems
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_human_design_chart` | Human Design BodyGraph: Type, Strategy, Authority, Profile, defined/undefined Centers, Channels, Gates. | $0.040 |
-| `vedika_crystals_recommend` | Crystal and gemstone recommendations by zodiac sign, planet, or need. Vedic ratna-shastra + modern crystal healing. | $0.012 |
+| Tool | Description |
+|------|-------------|
+| `vedika_human_design_chart` | Human Design BodyGraph: Type, Strategy, Authority, Profile, defined/undefined Centers, Channels, Gates. |
+| `vedika_crystals_recommend` | Crystal and gemstone recommendations by zodiac sign, planet, or need. Vedic ratna-shastra + modern crystal healing. |
 
 ### Vedic Extended
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_matrimony_match` | Kundali matching: 36-point Ashtakoota, Dashakoot summary, dosha cancellations and overall verdict. `southIndian: true` for Porutham. | Verify current API pricing |
-| `vedika_dasha_ashtottari` | Ashtottari 108-year dasha cycle (alternative to Vimshottari). 8 planets, Mahadasha/Antardasha/Pratyantardasha depth. | $0.020 |
-| `vedika_lalkitab_remedies` | Lal Kitab remedies for afflicted planets. Unique totkas (practical remedies) distinct from classical BPHS. Optional debt (rina) analysis. | $0.020 |
-| `vedika_spiritual_mantra` | Personalized mantra recommendations from classical texts. Sanskrit + IAST transliteration, japa count, muhurta, mala material. | $0.016 |
+| Tool | Description |
+|------|-------------|
+| `vedika_matrimony_match` | Kundali matching: 36-point Ashtakoota, Dashakoot summary, dosha cancellations and overall verdict. `southIndian: true` for Porutham. |
+| `vedika_dasha_ashtottari` | Ashtottari 108-year dasha cycle (alternative to Vimshottari). 8 planets, Mahadasha/Antardasha/Pratyantardasha depth. |
+| `vedika_lalkitab_remedies` | Lal Kitab remedies for afflicted planets. Unique totkas (practical remedies) distinct from classical BPHS. Optional debt (rina) analysis. |
+| `vedika_spiritual_mantra` | Personalized mantra recommendations from classical texts. Sanskrit + IAST transliteration, japa count, muhurta, mala material. |
 
 ### Spiritual & Wellness
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_spiritual_deity` | Ishta Devata (personal deity) from Atmakaraka in Navamsa. Also Dharma, Palana, and Guru Devata. Per BPHS Ch.33. | $0.020 |
-| `vedika_health_ayurvedic` | Ayurvedic Prakriti (constitution) analysis from birth chart. Vata/Pitta/Kapha balance, diet, herbs, seasonal recommendations. | $0.024 |
+| Tool | Description |
+|------|-------------|
+| `vedika_spiritual_deity` | Ishta Devata (personal deity) from Atmakaraka in Navamsa. Also Dharma, Palana, and Guru Devata. Per BPHS Ch.33. |
+| `vedika_health_ayurvedic` | Ayurvedic Prakriti (constitution) analysis from birth chart. Vata/Pitta/Kapha balance, diet, herbs, seasonal recommendations. |
 
 ### Bundles
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_daily_bundle` | The day's general content in one call: tarot card, angel number, crystal, mantra, moon phase, rune and I Ching. Not a per-sign horoscope. | Verify current API pricing |
-| `vedika_numerology_complete` | Full numerology report: Life Path, Destiny, Soul Urge, Personality, Maturity, Pinnacles, Challenges, Karmic Debt/Lessons. Pythagorean or Chaldean. | $0.010 |
+| Tool | Description |
+|------|-------------|
+| `vedika_daily_bundle` | The day's general content in one call: tarot card, angel number, crystal, mantra, moon phase, rune and I Ching. Not a per-sign horoscope. |
+| `vedika_numerology_complete` | Full numerology report: Life Path, Destiny, Soul Urge, Personality, Maturity, Pinnacles, Challenges, Karmic Debt/Lessons. Pythagorean or Chaldean. |
 
 ### Utility
 
-| Tool | Description | Cost |
-|------|-------------|------|
-| `vedika_usage` | Check wallet balance, usage history, summary, model breakdown | Free |
+| Tool | Description |
+|------|-------------|
+| `vedika_usage` | Check wallet balance, usage history, summary, model breakdown (free) |
 
 ### Vastu
 
@@ -522,8 +541,7 @@ All errors are returned as MCP tool errors with descriptive messages:
 | 402 | No balance | `Insufficient wallet balance (required $0.016, available $0.005, deficit $0.011). Add funds at https://vedika.io/dashboard. Do not retry until the wallet is topped up.` Never retried. |
 | 403 | Inactive sub | `Subscription inactive or endpoint not included in your plan.` |
 | 429 | Rate limited | Classified by the response body `code`. `RATE_LIMIT_EXCEEDED`: `Rate limited. Retry after 5s.` `DAILY_LIMIT_EXCEEDED`: `Daily call limit reached. Do not retry until the limit resets...` Never retried automatically. |
-| 422 | Idempotency key refused | `IDEMPOTENCY_NOT_SUPPORTED`: the endpoint does not take a key and no charge was attempted; send again without `idempotencyKey`. |
-| 5xx | Server error | GET requests and POSTs that carry a caller `idempotencyKey` are retried once with 1s backoff. Other POSTs are not retried, so a failed billed call cannot charge twice. |
+| 5xx | Server error | Retried once with 1s backoff. Every call carries one `Idempotency-Key` that the retry repeats (Vastu scan operations carry their identity in the body), so a paid call is charged once. |
 | Timeout | Too slow | `Request timed out after 30s -- /v2/astrology/kundli` |
 
 ### Timeout Configuration
@@ -531,7 +549,7 @@ All errors are returned as MCP tool errors with descriptive messages:
 | Request Type | Timeout | Retries |
 |-------------|---------|---------|
 | AI chat (`vedika_ai_chat`) | 90s | No retry (already long) |
-| POST computation endpoints | 30s | 1 retry on 5xx only with an `idempotencyKey`; none otherwise |
+| POST computation endpoints | 30s | 1 retry on 5xx |
 | GET endpoints | 15s | 1 retry on 5xx |
 
 ---
@@ -557,8 +575,8 @@ Get your API key at [vedika.io/pricing](https://vedika.io/pricing).
 - **Transport**: stdio (MCP standard)
 - **Dependencies**: `@modelcontextprotocol/sdk`, `zod` (zero other runtime deps)
 - **HTTP**: Native `fetch` (no axios)
-- **Idempotency**: No idempotency or request-id header is sent unless a tool takes an explicit `idempotencyKey` (Vastu batch, jobs and `vastu_operation`). The API reads a caller-sent `x-request-id` on `/v2` as an idempotency claim and refuses it with 422 on endpoints that are not certified for idempotency.
-- **Retry**: One retry with 1s backoff on 5xx for GET requests and for POSTs that carry an `idempotencyKey`. A billed POST without a key is never retried. 4xx responses, including 402 and 429, are never retried.
+- **Idempotency**: Every call carries one `Idempotency-Key`; Vastu scan operations carry their identity in the body and send none. A tool that takes an explicit `idempotencyKey` (`vedika_ai_chat`, Vastu batch, jobs and `vastu_operation`) sends yours, also as `x-request-id`.
+- **Retry**: One retry with 1s backoff on 5xx or a dropped connection, under the same key, so a paid call is charged once. 4xx responses, including 402 and 429, are never retried.
 - **Timeouts**: AI chat 90s, POST computation 30s, GET endpoints 15s
 - **Module format**: This package is ESM-only (`"type": "module"`). Running it
   via `npx`/the `vedika-mcp-server` bin (the normal MCP-client setup above)

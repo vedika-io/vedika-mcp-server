@@ -8,8 +8,8 @@ export interface ToolHints {
   openWorldHint: boolean;
 }
 
-// openWorld means the tool reaches beyond the Vedika API: only the chat tool does, by fetching an image
-// link the caller gives it, and vastu_operation, which can run any Vastu route. The read-only hint is kept
+// openWorld means the tool reaches beyond the Vedika API: only the chat tool does, by searching the web
+// or fetching an image link the caller gives it, and vastu_operation, which can run any Vastu route. The read-only hint is kept
 // for calls that neither change stored data nor charge the wallet: clients may run those without asking. A
 // call that charges is not read-only, so a client that asks before a write also asks before a charge.
 const FREE_READ: ToolHints = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -56,6 +56,10 @@ export const TOOL_ANNOTATIONS: Readonly<Record<string, ToolHints>> = {
   vedika_conversation_extend: { ...FREE_READ, readOnlyHint: false },
   vedika_conversation_delete: DESTRUCTIVE,
   vastu_job_cancel: { ...DESTRUCTIVE, idempotentHint: true },
+  // What is saved across chats for one end user. A replace loses the old text; either can be repeated.
+  vedika_memory_read: FREE_READ,
+  vedika_memory_replace: { ...DESTRUCTIVE, idempotentHint: true },
+  vedika_memory_delete: { ...DESTRUCTIVE, idempotentHint: true },
 };
 
 /** The name a person sees. A tool with no title fails at registration, like one with no hints. */
@@ -65,6 +69,9 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   vedika_conversation_history: 'Read conversations',
   vedika_conversation_extend: 'Keep a conversation longer',
   vedika_conversation_delete: 'Delete a conversation',
+  vedika_memory_read: 'Read saved memory',
+  vedika_memory_replace: 'Replace saved memory',
+  vedika_memory_delete: 'Delete saved memory',
   vedika_birth_chart: 'Birth chart',
   vedika_dasha: 'Vimshottari dasha',
   vedika_doshas: 'Doshas',
