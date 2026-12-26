@@ -17,7 +17,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerNumerologyTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_numerology',
-    'Numerology calculations using Pythagorean or Chaldean systems. Life Path (birth date) = life purpose. Destiny/Expression (full name) = talents. Personality (consonants) = how others see you. Soul Urge (vowels) = inner desires. Personal Year = current year theme. Complete = all core numbers + pinnacle cycles. Compatibility = two-person comparison. Cost: $0.003-0.010/call.',
+    'Numerology calculations using Pythagorean or Chaldean systems. Life Path (birth date) = life purpose. Destiny/Expression (full name) = talents. Personality (consonants) = how others see you. Soul Urge (vowels) = inner desires. Personal Year = current year theme. Complete = all core numbers + pinnacle cycles. Compatibility = two-person comparison.',
     {
       type: z.enum(['life-path', 'destiny', 'personality', 'soul-urge', 'personal-year', 'complete', 'compatibility'])
         .describe('Calculation type.'),

@@ -3,23 +3,31 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { VedikaApiClient } from '../client.js';
 import { safeTool } from '../tool-wrapper.js';
 
+/** Hours to add before a conversation expires, as the API takes them. */
+const ExtendHours = z.number().int().min(1).max(8760);
+
 export function registerConversationTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_conversation',
-    'Manage multi-turn AI conversations. List recent active conversations (default 10, maximum 100, ordered by last activity). Pass data.nextCursor to continue, even after an empty page; stop at null. data.paginationAvailable=false means continuation is unavailable. Activity can change between calls; this is not a snapshot. Get a specific conversation with stored messages, delete one, or extend its TTL. Conversations are created automatically when you use vedika_ai_chat and persist for context continuity. Free.',
+    'Manage multi-turn AI conversations. List recent active conversations (default 10, maximum 100, ordered by last activity). Pass data.nextCursor to continue, even after an empty page; stop at null. data.paginationAvailable=false means continuation is unavailable. Activity can change between calls; this is not a snapshot. Get a specific conversation with stored messages, delete one, keep one for longer, or make the older messages of a long one into a summary. Conversations are created automatically when you use vedika_ai_chat and persist for context continuity. Free.',
     {
-      action: z.enum(['list', 'get', 'delete', 'extend'])
-        .describe('list=recent active conversations (bounded result). get=one by ID with messages. delete=remove. extend=extend TTL.'),
+      action: z.enum(['list', 'get', 'delete', 'extend', 'compact'])
+        .describe('list=recent active conversations (bounded result). get=one by ID with messages. delete=remove. extend=keep it for more hours; an expired one is not reopened. compact=make its older messages into a summary now; the API also does this by itself when a chat needs it.'),
       limit: z.number().int().min(1).max(100).optional()
         .describe('Maximum conversations per list response. Default: 10. Maximum: 100.'),
       cursor: z.string().min(1).max(2048).optional()
         .describe('For list only: pass the prior data.nextCursor unchanged.'),
       conversationId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional()
-        .describe('Required for get, delete, extend actions.'),
+        .describe('Required for get, delete, extend, compact actions.'),
+      hours: ExtendHours.optional()
+        .describe('For extend only: hours to add before the conversation expires, 1 to 8760. Default: 24.'),
     },
     async (args) => safeTool(async () => {
       if ((args.limit !== undefined || args.cursor !== undefined) && args.action !== 'list') {
         return { content: [{ type: 'text' as const, text: 'limit and cursor are supported only for the list action.' }], isError: true };
+      }
+      if (args.hours !== undefined && args.action !== 'extend') {
+        return { content: [{ type: 'text' as const, text: 'hours is supported only for the extend action.' }], isError: true };
       }
       switch (args.action) {
         case 'list': {
@@ -47,7 +55,14 @@ export function registerConversationTool(server: McpServer, client: VedikaApiCli
           if (!args.conversationId) {
             return { content: [{ type: 'text' as const, text: 'conversationId is required for "extend" action.' }], isError: true };
           }
-          const result = await client.post(`/api/v1/conversations/${args.conversationId}/extend`, {});
+          const result = await client.post(`/api/v1/conversations/${args.conversationId}/extend`, { hours: args.hours ?? 24 });
+          return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] };
+        }
+        case 'compact': {
+          if (!args.conversationId) {
+            return { content: [{ type: 'text' as const, text: 'conversationId is required for "compact" action.' }], isError: true };
+          }
+          const result = await client.post(`/api/v1/conversations/${args.conversationId}/compact`, {});
           return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] };
         }
       }
@@ -87,8 +102,11 @@ export function registerConversationTools(server: McpServer, client: VedikaApiCl
   server.tool(
     'vedika_conversation_extend',
     'Keep one AI conversation for longer before it expires. Free.',
-    { conversationId: ConversationId.describe('The conversation to keep.') },
-    async (args) => safeTool(async () => reply(await client.post(`/api/v1/conversations/${args.conversationId}/extend`, {})))
+    {
+      conversationId: ConversationId.describe('The conversation to keep.'),
+      hours: ExtendHours.optional().describe('Hours to add before it expires, 1 to 8760. Default: 24.'),
+    },
+    async (args) => safeTool(async () => reply(await client.post(`/api/v1/conversations/${args.conversationId}/extend`, { hours: args.hours ?? 24 })))
   );
 
   server.tool(

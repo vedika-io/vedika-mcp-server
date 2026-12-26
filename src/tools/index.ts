@@ -5,6 +5,7 @@ import { trackToolCalls } from '../tool-context.js';
 
 import { registerAiChatTool } from './ai-chat.js';
 import { registerConversationTool, registerConversationTools } from './conversation.js';
+import { registerMemoryTools } from './memory.js';
 import { registerBirthChartTool } from './birth-chart.js';
 import { registerDashaTool } from './dasha.js';
 import { registerDoshasTool } from './doshas.js';
@@ -59,10 +60,11 @@ export function registerAllTools(server: McpServer, client: VedikaApiClient, opt
   // Every tool declares its behaviour hints (read-only, destructive, idempotent, open world).
   annotateTools(server);
 
-  // Core (2 tools)
+  // Core (5 tools)
   registerAiChatTool(server, client);
   if (store) registerConversationTools(server, client);
   else registerConversationTool(server, client);
+  registerMemoryTools(server, client);
 
   // Vedic Computation (9 tools)
   registerBirthChartTool(server, client);

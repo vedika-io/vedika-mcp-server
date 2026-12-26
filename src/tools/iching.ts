@@ -6,7 +6,7 @@ import { safeTool } from '../tool-wrapper.js';
 export function registerIChingTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_iching_cast',
-    'Cast an I Ching (Book of Changes) hexagram for divination. Uses the traditional yarrow stalk or three-coin method simulation. Returns the primary hexagram (1-64), its name, judgment, image, and line texts. If any changing lines exist, also returns the transformed hexagram. Each hexagram includes the upper and lower trigrams with their attributes. The I Ching is the oldest Chinese divination system (~3000 years). Cost: $0.012/call.',
+    'Cast an I Ching (Book of Changes) hexagram for divination. Uses the traditional yarrow stalk or three-coin method simulation. Returns the primary hexagram (1-64), its name, judgment, image, and line texts. If any changing lines exist, also returns the transformed hexagram. Each hexagram includes the upper and lower trigrams with their attributes. The I Ching is the oldest Chinese divination system (~3000 years).',
     {
       question: z.string().max(2000).optional()
         .describe('Question or situation to consult the I Ching about. Phrased as a clear question gets better results.'),

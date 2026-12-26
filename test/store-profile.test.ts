@@ -49,10 +49,11 @@ test('only a tool that can fetch a caller-chosen link is open world', async (t) 
   assert.deepEqual(tools.filter((tool) => tool.annotations?.openWorldHint).map((tool) => tool.name), ['vedika_ai_chat']);
 });
 
-test('the default list is unchanged', async (t) => {
+// test-change-ok: three memory tools join both lists.
+test('the default list holds every tool', async (t) => {
   const { tools } = await serve(t);
   const names = tools.map((tool) => tool.name);
-  assert.equal(names.length, 51);
+  assert.equal(names.length, 54);
   assert.ok(names.includes('vedika_voice_ask'));
   assert.ok(names.includes('vastu_operation'));
   assert.ok(names.includes('vedika_conversation'));
@@ -63,7 +64,7 @@ test('store: no run-anything tool, and no description points at a tool that is n
   const names = new Set(tools.map((tool) => tool.name));
   assert.equal(names.has('vastu_operation'), false);
   assert.equal(names.has('vedika_conversation'), false);
-  assert.equal(tools.length, 51);
+  assert.equal(tools.length, 54);
   assert.equal(names.has('vedika_voice_ask'), false);
   for (const tool of tools) {
     for (const [mentioned] of JSON.stringify(tool).matchAll(/\b(?:vedika|vastu)_[a-z_]*[a-z]\b/g)) {

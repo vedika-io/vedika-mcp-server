@@ -15,7 +15,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerDashaTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_dasha',
-    'Calculate planetary period timelines (Dasha). Vimshottari is the primary 120-year cycle used in Vedic astrology — shows current Mahadasha (major period), Antardasha (sub-period), and Pratyantar (sub-sub-period) with exact start/end dates. Based on Moon nakshatra at birth. Yogini is an alternative 8-year cycle. Cost: $0.016-0.028/call.',
+    'Calculate planetary period timelines (Dasha). Vimshottari is the primary 120-year cycle used in Vedic astrology — shows current Mahadasha (major period), Antardasha (sub-period), and Pratyantar (sub-sub-period) with exact start/end dates. Based on Moon nakshatra at birth. Yogini is an alternative 8-year cycle.',
     {
       system: z.enum(['vimshottari', 'mahadasha', 'antardasha', 'pratyantardasha', 'yogini'])
         .default('vimshottari')

@@ -7,7 +7,7 @@ import { safeTool } from '../tool-wrapper.js';
 export function registerCrystalsTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_crystals_recommend',
-    'Get crystal and gemstone recommendations based on zodiac sign, ruling planet, or specific need. Returns recommended crystals with properties, chakra association, cleansing method, and how to use them. Combines Vedic ratna-shastra (gemstone science from Garuda Purana and BPHS) with modern crystal healing correspondences. Accepts zodiac sign (Vedic or Western) or a specific planet to strengthen. Cost: $0.012/call.',
+    'Get crystal and gemstone recommendations based on zodiac sign, ruling planet, or specific need. Returns recommended crystals with properties, chakra association, cleansing method, and how to use them. Combines Vedic ratna-shastra (gemstone science from Garuda Purana and BPHS) with modern crystal healing correspondences. Accepts zodiac sign (Vedic or Western) or a specific planet to strengthen.',
     {
       sign: SignEnum.optional()
         .describe('Zodiac sign (English or Hindi). Returns crystals for this sign.'),

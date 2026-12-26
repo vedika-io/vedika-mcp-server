@@ -13,7 +13,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerWesternProgressionsTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_western_progressions',
-    'Western secondary progressions — "a day for a year" technique. Shows how natal chart evolves over time. Progressed Moon moves ~1 degree/month (changes sign every 2.5 years). Progressed Sun moves ~1 degree/year. "chart" returns full progressed chart. "positions" returns progressed planets. "aspects" returns progressed-to-natal aspects. Tropical zodiac. Cost: $0.092/call.',
+    'Western secondary progressions — "a day for a year" technique. Shows how natal chart evolves over time. Progressed Moon moves ~1 degree/month (changes sign every 2.5 years). Progressed Sun moves ~1 degree/year. "chart" returns full progressed chart. "positions" returns progressed planets. "aspects" returns progressed-to-natal aspects. Tropical zodiac.',
     {
       type: z.enum(['chart', 'positions', 'aspects'])
         .default('chart')

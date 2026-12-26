@@ -7,7 +7,7 @@ import { safeTool } from '../tool-wrapper.js';
 export function registerAshtakavargaTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_ashtakavarga',
-    'Calculate Ashtakavarga — the 8-fold division system scoring each planet strength across 12 signs (0-8 points per sign). "planet" returns Bhinnashtakavarga (individual planet table). "sarva" returns Sarvashtakavarga (combined all 7 planets per sign, max 337 total). Signs scoring 28+ in SAV are strong for transits. Used for timing events. Cost: $0.025/call.',
+    'Calculate Ashtakavarga — the 8-fold division system scoring each planet strength across 12 signs (0-8 points per sign). "planet" returns Bhinnashtakavarga (individual planet table). "sarva" returns Sarvashtakavarga (combined all 7 planets per sign, max 337 total). Signs scoring 28+ in SAV are strong for transits. Used for timing events.',
     {
       type: z.enum(['planet', 'sarva'])
         .describe('planet=individual planet table (requires planet param). sarva=combined all-planets table.'),

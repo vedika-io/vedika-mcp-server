@@ -1,10 +1,21 @@
-const IMAGE_INPUT_MESSAGES: Readonly<Record<string, string>> = {
+/** What an agent can do about a refused request, by the API's code. */
+const INPUT_MESSAGES: Readonly<Record<string, string>> = {
   IMAGE_INPUT_REQUIRES_PRO_ULTRA: 'Image input needs speed "pro-ultra". Set speed to "pro-ultra" or remove the images. You were not charged.',
-  IMAGE_INPUT_TOO_MANY: 'Send at most 5 images per request.',
-  IMAGE_INPUT_TOO_LARGE: 'Each image must be 5 MB or smaller once decoded.',
+  IMAGE_INPUT_TOO_MANY: 'Send at most 600 images per request.',
+  IMAGE_INPUT_TOO_LARGE: 'Each image must be 10 MB or smaller as base64.',
   IMAGE_INPUT_UNSUPPORTED_TYPE: 'Images must be JPEG, PNG, WebP or GIF. For a HEIC/HEIF photo, send a JPEG or PNG.',
   IMAGE_INPUT_INVALID: 'Each image must be valid base64 matching its data URL type (data:image/jpeg;base64,...).',
   IMAGE_INPUT_INVALID_URL: 'Image URLs must be public https URLs.',
+  ATTACHMENT_INPUT_REQUIRES_PRO_ULTRA: 'Files need speed "pro-ultra". Set speed to "pro-ultra" or remove the attachments. You were not charged.',
+  ATTACHMENT_INPUT_TOO_LONG: 'The files are longer than one question can hold (1,000,000 tokens). Send fewer or shorter files.',
+  ATTACHMENT_INPUT_UNSUPPORTED_TYPE: 'Files must be PDF, plain text, CSV, Markdown or JSON.',
+  ATTACHMENT_INPUT_UNREADABLE: 'A PDF could not be read. It may be damaged, protected by a password or longer than 600 pages. Save it again as a PDF, or send its text.',
+  ATTACHMENT_INPUT_INVALID: 'Each file needs its mediaType and data (base64 for a PDF, the text itself for a text file), or a url to a PDF.',
+  ATTACHMENT_INPUT_INVALID_URL: 'A document link must be a public https URL.',
+  ATTACHMENT_INPUT_REJECTED: 'The model did not accept a picture or file of this request. Check picture size, PDF pages and passwords, and that links open for anyone. You were not charged.',
+  INVALID_SHOW: 'show takes only "chart", "art" and "card".',
+  INVALID_EFFORT: 'effort takes only "low", "medium", "high" or "max".',
+  CONTROL_UNSUPPORTED_FOR_TIER: 'This speed does not take that setting. Use speed "pro-ultra", or remove the setting. You were not charged.',
 };
 
 export class VedikaApiError extends Error {
@@ -52,17 +63,14 @@ export class VedikaApiError extends Error {
     const code = fields.code;
     switch (status) {
       case 400: {
-        // Fixed text per known image code; nothing from the response body is echoed.
-        const image = typeof code === 'string' ? IMAGE_INPUT_MESSAGES[code] : undefined;
-        return image === undefined
+        // Fixed text per known code; nothing from the response body is echoed.
+        const known = typeof code === 'string' && Object.hasOwn(INPUT_MESSAGES, code) ? INPUT_MESSAGES[code] : undefined;
+        return known === undefined
           ? 'Invalid request. Check the tool input against its schema.'
-          : `${code}: ${image}`;
+          : `${code}: ${known}`;
       }
       case 422:
-        // Safe to resend once without the key: no charge was attempted.
-        return code === 'IDEMPOTENCY_NOT_SUPPORTED'
-          ? 'This endpoint does not accept an idempotency key. No charge was attempted. Send the request again without idempotencyKey.'
-          : 'Invalid request. Check the tool input against its schema.';
+        return 'Invalid request. Check the tool input against its schema.';
       case 401:
         return 'Invalid API key. Check your Vedika API key configuration.';
       case 402:
@@ -74,8 +82,12 @@ export class VedikaApiError extends Error {
         }
         return 'Payment required. Check your wallet and subscription at https://vedika.io/dashboard';
       case 403:
+        if (code === 'CROSS_CHAT_MEMORY_OFF') {
+          return 'Cross-chat memory is off for this key. Turn it on in the dashboard, under AI defaults: https://vedika.io/dashboard';
+        }
         return 'Access denied. Check your subscription and endpoint access.';
       case 404:
+        if (code === 'MEMORY_NOT_FOUND') return 'Nothing is saved for this memoryUserId.';
         return 'Endpoint not found. Check the tool and API configuration.';
       case 429: {
         // The body `code` says which limiter refused. The rate-limit headers
@@ -87,6 +99,11 @@ export class VedikaApiError extends Error {
         }
         return `Rate limited.${hint}`;
       }
+      case 503:
+        if (code === 'ATTACHMENT_INPUT_READER_BUSY' || code === 'ATTACHMENT_INPUT_UNAVAILABLE') {
+          return 'The file reader is busy. You were not charged. Send the same request again in a moment.';
+        }
+        return 'Vedika API error (503). Try again later.';
       default:
         return Number.isInteger(status) && status >= 100 && status <= 599
           ? `Vedika API error (${status}). Try again later.`

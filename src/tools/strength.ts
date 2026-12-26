@@ -15,7 +15,7 @@ const ENDPOINTS: Record<string, string> = {
 export function registerStrengthTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_strength',
-    'Calculate planetary strength and relationships. Chandra Bala = Moon strength (8 types for muhurta timing). Tara Bala = nakshatra compatibility (9 Tara groups). Upagraha = sub-planet positions (Dhuma, Vyatipata, Parivesha, Chapa, Upaketu, Gulika, Mandi). Planet Relationship = Naisargika Maitri friendship table per BPHS. Shadbala = the 6-fold strength system (Sthana, Dig, Kala, Cheshta, Naisargika, Drik bala), normalized 0-100. Cost: $0.020/call.',
+    'Calculate planetary strength and relationships. Chandra Bala = Moon strength (8 types for muhurta timing). Tara Bala = nakshatra compatibility (9 Tara groups). Upagraha = sub-planet positions (Dhuma, Vyatipata, Parivesha, Chapa, Upaketu, Gulika, Mandi). Planet Relationship = Naisargika Maitri friendship table per BPHS. Shadbala = the 6-fold strength system (Sthana, Dig, Kala, Cheshta, Naisargika, Drik bala), normalized 0-100.',
     {
       type: z.enum(['chandra-bala', 'tara-bala', 'upagraha', 'planet-relationship', 'shadbala'])
         .describe('chandra-bala=Moon strength. tara-bala=nakshatra compatibility. upagraha=sub-planets. planet-relationship=friendship table. shadbala=6-fold strength (most comprehensive).'),
