@@ -560,10 +560,10 @@ No free tier. Every query costs money. Free sandbox with mock data: set `VEDIKA_
 
 | Plan | Price | Wallet Credits/mo | Rate Limit |
 |------|-------|-------------------|------------|
-| Starter | $12/mo | $12 | 60 req/min |
-| Professional | $60/mo | $60 | 120 req/min |
-| Business | $120/mo | $120 | 300 req/min |
-| Enterprise | $240/mo | $240 | 600 req/min |
+| Starter | $12/mo | $12 | 50 requests a minute |
+| Professional | $60/mo | $60 | 200 requests a minute |
+| Business | $120/mo | $120 | 500 requests a minute |
+| Enterprise | $240/mo | $240 | 1,000 requests a minute |
 
 Get your API key at [vedika.io/pricing](https://vedika.io/pricing).
 
