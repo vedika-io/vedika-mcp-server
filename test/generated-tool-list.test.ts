@@ -1,5 +1,4 @@
-// The generated tool list (src/generated-tool-list.ts, produced from openapi_spec.json
-// x-ai-use by scripts/generators/ai_tool_lists.py) stays aligned with the registered MCP
+// The generated tool list (src/generated-tool-list.ts) stays aligned with the registered MCP
 // profiles (`full` and `store`), the Vastu operation surface, and the OpenAPI contract.
 
 import assert from 'node:assert/strict';
