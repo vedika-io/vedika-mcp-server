@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { VedikaApiClient } from '../client.js';
+import { AI_CHAT_TIMEOUT_MS, type VedikaApiClient } from '../client.js';
 import { safeTool, SafeToolInputError, type McpContent } from '../tool-wrapper.js';
 import { MemoryUserId } from './memory.js';
 
@@ -41,7 +41,7 @@ function fileBlock(file: z.infer<typeof FileInput>): Record<string, unknown> {
 export function registerAiChatTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_ai_chat',
-    'Send natural-language astrology questions to the Vedika API, with birth details when the operation requires them. Select Vedic, Western, KP or Vastu through the documented system field; use conversationId for follow-up questions. Operation and language availability depend on the route and account plan. Response time depends on request complexity, answer length and selected tier. With speed "pro-ultra" it can also search the web, read photos, PDFs and text files, draw charts and use what is saved for an end user. Review current billing terms at https://vedika.io/pricing before production use. If the answer lists questions for the user, ask the user, then call again with the same conversationId and the answer as the question.',
+    'Send natural-language astrology questions to the Vedika API, with birth details when the operation requires them. Select Vedic, Western, KP or Vastu through the documented system field; use conversationId for follow-up questions. Operation and language availability depend on the route and account plan. Response time depends on request complexity, answer length and the model. It can also search the web, read photos, PDFs and text files, draw charts and use what is saved for an end user. Review current billing terms at https://vedika.io/pricing before production use. If the answer lists questions for the user, ask the user, then call again with the same conversationId and the answer as the question.',
     {
       question: z.string().min(1).max(262144)
         .describe('Your astrology question in natural language. Confirm language coverage for the selected operation and account plan.'),
@@ -55,25 +55,29 @@ export function registerAiChatTool(server: McpServer, client: VedikaApiClient): 
       conversationId: z.string().optional()
         .describe('ID from a previous response to continue a multi-turn conversation with context.'),
       speed: z.enum(['standard', 'fast', 'eco', 'pro-ultra']).optional()
-        .describe('Delivery tier. standard=best quality (default). fast=quicker, costs more. eco=lower-cost engine; an eco call on a deploy without the Eco engine fails closed with a masked 503 ECO_UNAVAILABLE and is never charged. pro-ultra=the tier that searches the web, reads photos and files, draws charts and uses saved memory (required for images, attachments and show). Every new pro-ultra request gets a new answer.'),
+        .describe('Leave it out and choose with model. The levels it used to choose between are retired: standard, fast and eco are still accepted, and Vedika Pro Ultra answers them at its price.'),
       images: z.array(z.string().min(1)).optional()
-        .describe('Up to 600 photos to read with the question, such as a photo of a kundli chart. Each is a data URL (data:image/jpeg;base64,...), bare base64, or a public https URL; JPEG, PNG, WebP or GIF, 10 MB or smaller each as base64, in a request of at most 25 MB (send more as links). Needs speed "pro-ultra"; any other tier answers 400 IMAGE_INPUT_REQUIRES_PRO_ULTRA and is not charged. Other 400 codes: IMAGE_INPUT_TOO_MANY, IMAGE_INPUT_TOO_LARGE, IMAGE_INPUT_UNSUPPORTED_TYPE (HEIC: send JPEG or PNG), IMAGE_INPUT_INVALID, IMAGE_INPUT_INVALID_URL.'),
+        .describe('Up to 600 photos to read with the question, such as a photo of a kundli chart. Each is a data URL (data:image/jpeg;base64,...), bare base64, or a public https URL; JPEG, PNG, WebP or GIF, 10 MB or smaller each as base64, in a request of at most 25 MB (send more as links). A refused photo is not charged. The 400 codes: IMAGE_INPUT_TOO_MANY, IMAGE_INPUT_TOO_LARGE, IMAGE_INPUT_UNSUPPORTED_TYPE (HEIC: send JPEG or PNG), IMAGE_INPUT_INVALID, IMAGE_INPUT_INVALID_URL.'),
       attachments: z.array(FileInput).optional()
-        .describe('Files to read with the question, such as an old reading as a PDF. No limit on files or pages beyond the 25 MB request body; send a larger PDF by url. Needs speed "pro-ultra". A refused file is not charged.'),
+        .describe('Files to read with the question, such as an old reading as a PDF. No limit on files or pages beyond the 25 MB request body; send a larger PDF by url. A refused file is not charged.'),
       webSearch: z.boolean().optional()
-        .describe('true lets the answer search the web and read pages, such as a link in the question. The reply then lists its sources: show them with the answer. Each search is charged; see https://vedika.io/pricing. Needs speed "pro-ultra"; other tiers ignore it.'),
-      show: z.array(z.enum(['chart', 'art', 'card'])).max(3).optional()
-        .describe('What the answer may bring beside its words. chart=a drawn birth, transit or dasha chart. art=a drawn planet or sign. Both come back as SVG files. card=the result of one calculation, as data. Needs speed "pro-ultra".'),
+        .describe('true lets the answer search the web and read pages, such as a link in the question. The reply then lists its sources: show them with the answer. Each search is charged; see https://vedika.io/pricing.'),
+      show: z.array(z.enum(['chart', 'art', 'card', 'file', 'questions'])).max(5).optional()
+        .describe('What the answer may bring beside its words. chart=a drawn birth, transit or dasha chart. art=a drawn planet or sign. Both come back as SVG files. card=the result of one calculation, as data. file=the content of a sheet or document the person asked for, in files. questions=up to three next questions to offer, in followUps.'),
       memoryUserId: MemoryUserId.optional()
         .describe('Your own id for the end user. With cross-chat memory on for the key, the answer can use what is saved for this id. Ignored when memory is off.'),
-      effort: z.enum(['low', 'medium', 'high', 'max']).optional()
-        .describe('Reasoning depth, on standard and pro-ultra. Leave it out to keep the tier\'s own rule. max takes much longer.'),
+      effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional()
+        .describe('Reasoning depth. Left out, it is medium, or high when detail is detailed. xhigh and max can take much longer.'),
+      model: z.enum(['pro-ultra', 'pro-ultra-max']).optional()
+        .describe('Which model answers. Left out, it is pro-ultra. pro-ultra-max is the stronger model and costs more; see https://vedika.io/pricing.'),
+      thinking: z.object({ type: z.enum(['adaptive', 'disabled']) }).strict().optional()
+        .describe('Whether the model thinks before it answers. {"type": "disabled"} answers without thinking first; left out, it thinks. Off goes with effort high or lower, and pro-ultra-max always thinks.'),
       detail: z.enum(['brief', 'standard', 'detailed']).optional()
         .describe('How long the answer should be.'),
       maxTokens: z.number().int().min(1).optional()
-        .describe('The longest answer to write, in tokens. The highest value depends on speed: up to 128000 on pro-ultra, where thinking comes on top and is billed as output.'),
+        .describe('The longest answer to write, in tokens: up to 128000, and 8192 when left out. Thinking comes on top and is billed as output.'),
       promptSystem: z.enum(['vedic', 'kp', 'western', 'vastu', 'numerology', 'faith', 'general']).optional()
-        .describe('Answer style. Leave it out and it follows the question. On pro-ultra vedic, western, kp and vastu also pick the chart system when system is not set, and it is kept with the chat.'),
+        .describe('Answer style. Leave it out and it follows the question. vedic, western, kp and vastu also pick the chart system when system is not set, and it is kept with the chat.'),
       systemPrompt: z.string().min(1).optional()
         .describe('Your own instructions for the assistant. Enterprise plan only.'),
       includeRemedies: z.boolean().optional()
@@ -81,7 +85,7 @@ export function registerAiChatTool(server: McpServer, client: VedikaApiClient): 
       category: z.enum(['kundali', 'dasha', 'transit', 'dosha', 'remedies', 'compatibility', 'career', 'health', 'general']).optional()
         .describe('Query category hint for better routing. Auto-detected if omitted.'),
       responseFormat: z.enum(['text', 'json', 'markdown', 'json_schema', 'spoken']).optional()
-        .describe('Response format. Default: text. json_schema writes the answer in the shape of responseSchema, and spoken writes it to be read aloud; both need speed "pro-ultra".'),
+        .describe('Response format. Default: text. json_schema writes the answer in the shape of responseSchema, and spoken writes it to be read aloud.'),
       responseSchema: z.record(z.string(), z.unknown()).optional()
         .describe('With responseFormat "json_schema": a JSON Schema of type object, every object with additionalProperties false.'),
       vastuContext: z.record(z.string(), z.unknown()).optional()
@@ -105,6 +109,8 @@ export function registerAiChatTool(server: McpServer, client: VedikaApiClient): 
       if (args.show?.length) body.show = args.show;
       if (args.memoryUserId) body.memoryUserId = args.memoryUserId;
       if (args.effort) body.effort = args.effort;
+      if (args.model) body.model = args.model;
+      if (args.thinking) body.thinking = args.thinking;
       if (args.detail) body.detail = args.detail;
       if (args.maxTokens !== undefined) body.maxTokens = args.maxTokens;
       if (args.promptSystem) body.promptSystem = args.promptSystem;
@@ -116,7 +122,7 @@ export function registerAiChatTool(server: McpServer, client: VedikaApiClient): 
       if (args.vastuContext) body.vastuContext = args.vastuContext;
       if (args.stop !== undefined) body.stop = args.stop;
 
-      const result = await client.post('/api/v1/astrology/query', body, 90_000, args.idempotencyKey);
+      const result = await client.post('/api/v1/astrology/query', body, AI_CHAT_TIMEOUT_MS, args.idempotencyKey);
       return { content: answerContent(result) };
     })
   );

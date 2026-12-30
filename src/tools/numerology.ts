@@ -12,18 +12,19 @@ const ENDPOINTS: Record<string, string> = {
   'personal-year': '/v2/astrology/numerology/personal-year',
   'complete': '/v2/astrology/numerology/complete',
   'compatibility': '/v2/astrology/numerology/compatibility',
+  'chaldean-name': '/v2/astrology/numerology/chaldean/name',
+  'chaldean-life-path': '/v2/astrology/numerology/chaldean/life-path',
 };
 
 export function registerNumerologyTool(server: McpServer, client: VedikaApiClient): void {
   server.tool(
     'vedika_numerology',
-    'Numerology calculations using Pythagorean or Chaldean systems. Life Path (birth date) = life purpose. Destiny/Expression (full name) = talents. Personality (consonants) = how others see you. Soul Urge (vowels) = inner desires. Personal Year = current year theme. Complete = all core numbers + pinnacle cycles. Compatibility = two-person comparison.',
+    'Numerology numbers, counted with the Pythagorean letter table; chaldean-name and chaldean-life-path are the Chaldean ones. Life Path (birth date) = life purpose. Destiny/Expression (full name) = talents. Personality (consonants) = how others see you. Soul Urge (vowels) = inner desires. Personal Year = current year theme. Complete = all core numbers + pinnacle cycles. Compatibility = two-person comparison.',
     {
-      type: z.enum(['life-path', 'destiny', 'personality', 'soul-urge', 'personal-year', 'complete', 'compatibility'])
+      type: z.enum(['life-path', 'destiny', 'personality', 'soul-urge', 'personal-year', 'complete', 'compatibility', 'chaldean-name', 'chaldean-life-path'])
         .describe('Calculation type.'),
-      name: z.string().optional().describe('Full name. Required for destiny, personality, soul-urge, complete.'),
-      birthDate: z.string().optional().describe('Birth date YYYY-MM-DD. Required for life-path, personal-year, complete.'),
-      system: z.enum(['pythagorean', 'chaldean']).optional().describe('Numerology system. Default: pythagorean.'),
+      name: z.string().optional().describe('Full name. Required for destiny, personality, soul-urge, complete, chaldean-name.'),
+      birthDate: z.string().optional().describe('Birth date YYYY-MM-DD. Required for life-path, personal-year, complete, chaldean-life-path.'),
       year: z.number().optional().describe('For personal-year only — which year. Defaults to current.'),
       person1: NumerologyPersonSchema.optional().describe('First person for compatibility.'),
       person2: NumerologyPersonSchema.optional().describe('Second person for compatibility.'),
@@ -40,7 +41,6 @@ export function registerNumerologyTool(server: McpServer, client: VedikaApiClien
       } else {
         if (args.name) body.name = args.name;
         if (args.birthDate) body.birthDate = args.birthDate;
-        if (args.system) body.system = args.system;
         if (args.year) body.year = args.year;
       }
       const result = await client.post(path, body);

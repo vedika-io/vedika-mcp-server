@@ -47,11 +47,9 @@ import { registerNumerologyCompleteTool } from './numerology-complete.js';
 import { registerDashaAshtottariTool } from './dasha-ashtottari.js';
 import { registerLalkitabRemediesTool } from './lalkitab-remedies.js';
 
-/**
- * `full` is every tool. `store` is the list for plugin and app stores: reading and deleting conversations are
- * separate tools, there is no tool that runs an operation chosen by name, and none that generates audio.
- */
-export type ToolProfile = 'full' | 'store';
+import type { ToolProfile } from '../generated-tool-list.js';
+export { AI_TOOL_OPERATIONS, TOOL_PROFILES, VASTU_OPERATIONS } from '../generated-tool-list.js';
+export type { AiToolOperation, ToolProfile } from '../generated-tool-list.js';
 
 export function registerAllTools(server: McpServer, client: VedikaApiClient, options: { profile?: ToolProfile } = {}): void {
   const store = options.profile === 'store';

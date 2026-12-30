@@ -1,21 +1,23 @@
 /** What an agent can do about a refused request, by the API's code. */
 const INPUT_MESSAGES: Readonly<Record<string, string>> = {
-  IMAGE_INPUT_REQUIRES_PRO_ULTRA: 'Image input needs speed "pro-ultra". Set speed to "pro-ultra" or remove the images. You were not charged.',
+  IMAGE_INPUT_REQUIRES_PRO_ULTRA: 'The photos were refused. Leave speed out, or remove the images. You were not charged.',
   IMAGE_INPUT_TOO_MANY: 'Send at most 600 images per request.',
   IMAGE_INPUT_TOO_LARGE: 'Each image must be 10 MB or smaller as base64.',
   IMAGE_INPUT_UNSUPPORTED_TYPE: 'Images must be JPEG, PNG, WebP or GIF. For a HEIC/HEIF photo, send a JPEG or PNG.',
   IMAGE_INPUT_INVALID: 'Each image must be valid base64 matching its data URL type (data:image/jpeg;base64,...).',
   IMAGE_INPUT_INVALID_URL: 'Image URLs must be public https URLs.',
-  ATTACHMENT_INPUT_REQUIRES_PRO_ULTRA: 'Files need speed "pro-ultra". Set speed to "pro-ultra" or remove the attachments. You were not charged.',
+  ATTACHMENT_INPUT_REQUIRES_PRO_ULTRA: 'The files were refused. Leave speed out, or remove the attachments. You were not charged.',
   ATTACHMENT_INPUT_TOO_LONG: 'The files are longer than one question can hold (1,000,000 tokens). Send fewer or shorter files.',
   ATTACHMENT_INPUT_UNSUPPORTED_TYPE: 'Files must be PDF, plain text, CSV, Markdown or JSON.',
   ATTACHMENT_INPUT_UNREADABLE: 'A PDF could not be read. It may be damaged, protected by a password or longer than 600 pages. Save it again as a PDF, or send its text.',
   ATTACHMENT_INPUT_INVALID: 'Each file needs its mediaType and data (base64 for a PDF, the text itself for a text file), or a url to a PDF.',
   ATTACHMENT_INPUT_INVALID_URL: 'A document link must be a public https URL.',
   ATTACHMENT_INPUT_REJECTED: 'The model did not accept a picture or file of this request. Check picture size, PDF pages and passwords, and that links open for anyone. You were not charged.',
-  INVALID_SHOW: 'show takes only "chart", "art" and "card".',
-  INVALID_EFFORT: 'effort takes only "low", "medium", "high" or "max".',
-  CONTROL_UNSUPPORTED_FOR_TIER: 'This speed does not take that setting. Use speed "pro-ultra", or remove the setting. You were not charged.',
+  INVALID_SHOW: 'show takes only "chart", "art", "card", "file" and "questions".',
+  INVALID_EFFORT: 'effort takes only "low", "medium", "high", "xhigh" or "max".',
+  INVALID_MODEL: 'model takes "pro-ultra" or "pro-ultra-max". You were not charged.',
+  INVALID_THINKING: 'thinking takes {"type": "adaptive"} or {"type": "disabled"}, and it can be off only on "pro-ultra" with effort "high" or lower. You were not charged.',
+  CONTROL_UNSUPPORTED_FOR_TIER: 'The model does not take that setting. Remove it and ask again. You were not charged.',
 };
 
 export class VedikaApiError extends Error {

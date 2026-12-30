@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { MCP_SERVER_VERSION } from '../src/version.js';
 
@@ -71,6 +71,19 @@ test('README install examples pin the version being published', () => {
   assert.ok(pins.length >= 4, 'expected the install examples to pin a version');
   assert.deepEqual([...new Set(pins)], [manifest.version]);
   assert.ok(readme.includes(`pin \`@${manifest.version}\``));
+});
+
+// The public copy of this folder has no website beside it, so the check is skipped there.
+const website = new URL('../../../web/vedika-public/', import.meta.url);
+test('README plan table shows the rate limit each plan has', { skip: !existsSync(website) }, () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const { plans } = JSON.parse(readFileSync(new URL('js/catalog/plan-perks.json', website), 'utf8')) as { plans: { id: string; displayFeatures: string[] }[] };
+  for (const id of ['starter', 'professional', 'business', 'enterprise']) {
+    const limit = plans.find((plan) => plan.id === id)!.displayFeatures.map((line) => /^([\d,]+) requests\/minute$/.exec(line)?.[1]).find(Boolean);
+    const row = readme.split('\n').find((line) => line.toLowerCase().startsWith(`| ${id} |`));
+    assert.ok(limit && row, `${id} is in the plan list and in the table`);
+    assert.ok(row.endsWith(`| ${limit} requests a minute |`), `${id}: the table says "${row}", the plan has ${limit}`);
+  }
 });
 
 test('CHANGELOG is one list, newest first, and starts at the package version', () => {

@@ -37,6 +37,9 @@ export function resolveVedikaBaseUrl(configured: string | undefined): string {
   throw failure();
 }
 
+/** How long a caller waits for one unstreamed answer of the AI chat: the API may take 110 s. */
+export const AI_CHAT_TIMEOUT_MS = 120_000;
+
 // Vastu scan operations carry their identity in the body and refuse any retry header.
 const VASTU_SCAN_PATH = /^\/v2\/(astrology\/)?vastu\/scans\/(save|retrieve|list|delete|timelapse)$/;
 
@@ -51,9 +54,13 @@ function retryKeyFor(path: string, body?: Record<string, unknown>): string | und
   return randomUUID();
 }
 
+type ApiFetch = (url: string, init: RequestInit) => Promise<Response>;
+
 export class VedikaApiClient {
   private readonly apiKey: string;
   private readonly baseUrl: string;
+  /** How a call leaves: the global fetch, or the host's own way to the API. */
+  private readonly send: ApiFetch;
 
   /**
    * With no argument the key and base URL come from the environment (stdio server).
@@ -61,7 +68,7 @@ export class VedikaApiClient {
    * key here, so no process-wide state is read or shared. The base URL is still only the
    * canonical API origin: `resolveVedikaBaseUrl` runs on whatever is given.
    */
-  constructor(options?: { apiKey: string; baseUrl?: string }) {
+  constructor(options?: { apiKey: string; baseUrl?: string; fetch?: ApiFetch }) {
     const apiKey = options ? options.apiKey : process.env['VEDIKA_API_KEY'];
     if (!apiKey) {
       throw new Error(
@@ -71,12 +78,13 @@ export class VedikaApiClient {
       );
     }
     this.apiKey = apiKey;
+    this.send = options?.fetch ?? ((url, init) => fetch(url, init));
     this.baseUrl = resolveVedikaBaseUrl(options ? options.baseUrl : process.env['VEDIKA_BASE_URL']);
   }
 
   async post<T = unknown>(path: string, body: Record<string, unknown>, timeoutMs = 30_000, idempotencyKey?: string): Promise<T> {
-    const batch = path === '/v2/vastu/assessments/batch' || path === '/v2/astrology/vastu/assessments/batch';
-    if ((batch || idempotencyKey !== undefined) &&
+    const needsKey = /^\/v2\/(astrology\/)?vastu\/(assessments\/batch|plan\/instant-report)$/.test(path);
+    if ((needsKey || idempotencyKey !== undefined) &&
         (!idempotencyKey || idempotencyKey !== idempotencyKey.trim() || !/^[\x20-\x7e]{1,200}$/.test(idempotencyKey))) {
       throw new SafeToolInputError('Send an Idempotency-Key of 1 to 200 printable ASCII characters without surrounding spaces and retain it for retries');
     }
@@ -100,7 +108,7 @@ export class VedikaApiClient {
   > {
     // fetch writes the multipart Content-Type (with its boundary) itself.
     const { 'Content-Type': _json, ...headers } = this.headers(undefined);
-    const res = await fetch(`${this.baseUrl}${path}`, {
+    const res = await this.send(`${this.baseUrl}${path}`, {
       method: 'POST', headers: { ...headers, 'Idempotency-Key': randomUUID() }, body: form,
       redirect: 'manual', signal: AbortSignal.timeout(timeoutMs),
     });
@@ -146,7 +154,7 @@ export class VedikaApiClient {
           if (err.status < 500) throw err;
         }
         if (err instanceof Error && err.name === 'AbortError') {
-          // Don't retry timeouts on AI chat (already 90s)
+          // Don't retry timeouts on AI chat (already long)
           if (opts.timeoutMs >= 60_000) throw err;
         }
         if (attempt < maxRetries) {
@@ -187,7 +195,7 @@ export class VedikaApiClient {
       };
       if (opts.body) fetchOpts.body = JSON.stringify(opts.body);
 
-      const res = await fetch(url, fetchOpts);
+      const res = await this.send(url, fetchOpts);
       // An empty body (204, a bodiless DELETE) is an empty result. A body that is
       // there but is not JSON is a failure on a 2xx: a proxy or CDN error page must
       // never reach the model as an empty success. The upstream text is not echoed.

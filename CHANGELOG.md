@@ -2,6 +2,27 @@
 
 Newest first. Each release is `## [version] - date`.
 
+## [2.2.1] - 2026-12-26
+
+### Added
+- `vedika_ai_chat` takes `model`: `pro-ultra-max` has the stronger of the two models answer.
+- `vedika_ai_chat` takes `thinking`: `{"type": "disabled"}` answers without thinking first on Pro Ultra. `effort` also takes `xhigh`.
+- `show` also takes `file` (the content of a sheet or document the person asked for) and `questions` (up to three next questions).
+- `vedika_numerology` takes the types `chaldean-name` and `chaldean-life-path`.
+- `vastu_operation` can read a floor plan and make the Vastu report from it in one call (`POST /v2/vastu/plan/instant-report`). It needs an idempotency key you keep.
+
+### Changed
+- `vedika_ai_chat` names the two models, Vedika Pro Ultra and Vedika Pro Ultra Max, chosen with `model`. `speed` belongs to retired levels: older calls keep working, and Vedika Pro Ultra answers them, at its price.
+- `vedika_memory_replace` takes up to 102,400 bytes, not 6,000 characters.
+
+### Removed
+- `system` on `vedika_numerology` and `vedika_numerology_complete`. The other numbers are counted with the Pythagorean table only, and the API refuses `chaldean` on them.
+- `currentName` on `vedika_numerology_complete`: the API never read it.
+
+### Fixed
+- `vedika_ai_chat` waits 120 s for an answer, not 90 s: an answer may take 110 s.
+- The plan table in the README shows the rate limit each plan has: 50, 200, 500 and 1,000 requests a minute.
+
 ## [2.2.0] - 2026-12-25
 
 ### Added
