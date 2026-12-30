@@ -23,7 +23,7 @@ function toolDescriptions(): Map<string, string> {
 }
 
 test('the Vastu operation list is complete and has no duplicates', () => {
-  assert.equal(VASTU_OPERATIONS.length, 143);
+  assert.equal(VASTU_OPERATIONS.length, 144);
   assert.equal(new Set(VASTU_OPERATIONS).size, VASTU_OPERATIONS.length);
   for (const op of VASTU_OPERATIONS) assert.match(op, /^[a-z0-9]+(?:[/-][a-z0-9]+)*$/);
 });

@@ -1,166 +1,22 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { VedikaApiClient } from '../client.js';
+import { VASTU_OPERATIONS } from '../generated-tool-list.js';
 import { safeTool, SafeToolInputError } from '../tool-wrapper.js';
 
-// Vastu Shastra (VASTU_OPERATIONS below, under /v2/astrology/vastu/). Vastu takes a
-// BUILDING — a plot polygon, a room list, a compass zone — never a birth
-// chart, so none of these tools use BirthDetailsSchema/extractBirthDetails.
-// This file exposes a focused subset of the surface as dedicated tools, plus
-// a generic escape hatch (vastu_operation) for the long tail.
+export { VASTU_OPERATIONS };
+
+// Vastu Shastra (VASTU_OPERATIONS from ../generated-tool-list.ts, derived from
+// openapi_spec.json under /v2/astrology/vastu/). Vastu takes a BUILDING — a plot
+// polygon, a room list, a compass zone — never a birth chart, so none of these
+// tools use BirthDetailsSchema/extractBirthDetails. This file exposes a focused
+// subset of the surface as dedicated tools, plus a generic escape hatch
+// (vastu_operation) for the long tail.
 
 const VastuZoneEnum = z.enum([
   'north', 'northeast', 'east', 'southeast',
   'south', 'southwest', 'west', 'northwest', 'center',
 ]);
-
-// Every operation path suffix under /v2/astrology/vastu/, as published in the
-// API's OpenAPI contract. Counts shown to agents are derived from this list.
-export const VASTU_OPERATIONS: readonly string[] = [
-  'ar/anchor-recommendations',
-  'ar/attestation/challenge',
-  'ar/capture-merge',
-  'ar/deity-icons',
-  'ar/heatmap-raster',
-  'ar/room-capture',
-  'ar/scan-quality',
-  'ar/true-north-calibrate',
-  'ar/yantra-meshes',
-  'ar/zone-textures',
-  'archive/delete',
-  'archive/export',
-  'archive/summary',
-  'archive/tier',
-  'assessments',
-  'assessments/batch',
-  'audit/floor-plan',
-  'audit/floor-plan-detailed',
-  'audit/single-room',
-  'compare/before-after-remedy',
-  'compound/wall-analysis',
-  'direction/auspicious-facing',
-  'direction/correct',
-  'direction/declination',
-  'direction/sun-path',
-  'direction/zone-from-bearing',
-  'elements/balance-suggest',
-  'elements/distribution',
-  'entrance/obstruction-check',
-  'entrance/pada',
-  'entrance/recommend',
-  'feed/listings',
-  'floor/level-analysis',
-  'fusion/chart',
-  'mandala/project/81-pada',
-  'mandala/project/9-zone',
-  'mandala/project/brahmasthan',
-  'merchant/catalog/delete',
-  'merchant/catalog/get',
-  'merchant/catalog/upload',
-  'merchant/remedies',
-  'multi-storey/floor-rules',
-  'placement/balcony',
-  'placement/borewell',
-  'placement/garden',
-  'placement/generator-electrical',
-  'placement/main-gate',
-  'placement/overhead-tank',
-  'placement/septic-tank',
-  'placement/tree',
-  'placement/well',
-  'placement/window',
-  'plan/analyze',
-  'plan/compare-versions',
-  'plan/convert-units',
-  'plan/export-dxf',
-  'plan/export-ifc',
-  'plan/from-requirements',
-  'plan/generate',
-  'plan/import-dxf',
-  'plan/import-ifc',
-  'plan/import-image',
-  'plan/import-pdf',
-  'plan/optimize',
-  'plan/report',
-  'plan/upload',
-  'plot/extensions-cuts',
-  'plot/from-survey',
-  'plot/orientation',
-  'plot/ratio',
-  'plot/road-orientation',
-  'plot/shape',
-  'plot/slope',
-  'portfolio/analytics',
-  'portfolio/budgets/get',
-  'portfolio/budgets/set',
-  'portfolio/compare',
-  'portfolio/search',
-  'portfolio/usage',
-  'portfolio/usage/export',
-  'properties/activity/export',
-  'properties/activity/list',
-  'properties/collaboration/comment',
-  'properties/collaboration/get',
-  'properties/collaboration/invite',
-  'properties/collaboration/members',
-  'properties/collaboration/review',
-  'properties/collaboration/revoke',
-  'properties/collaboration/update',
-  'properties/create',
-  'properties/delete',
-  'properties/get',
-  'properties/link-scan',
-  'properties/list',
-  'properties/update',
-  'quote/calculate',
-  'receipt/verify',
-  'reference/colors-by-zone',
-  'reference/defects/catalog',
-  'reference/directions/16',
-  'reference/directions/32',
-  'reference/directions/8',
-  'reference/gate-obstructions',
-  'reference/mandala/45-devatas',
-  'reference/mandala/64-pada',
-  'reference/mandala/9-zone',
-  'reference/materials-by-zone',
-  'reference/remedies/catalog',
-  'remediation/reassess',
-  'remediation/tasks/delete',
-  'remediation/tasks/list',
-  'remediation/tasks/upsert',
-  'report/drawing-sheet',
-  'room/bedroom',
-  'room/dining',
-  'room/kitchen',
-  'room/living',
-  'room/pooja',
-  'room/staircase',
-  'room/store',
-  'room/study',
-  'room/toilet',
-  'room/water-storage',
-  'rules/versions',
-  'scans/delete',
-  'scans/list',
-  'scans/retrieve',
-  'scans/save',
-  'scans/timelapse',
-  'score/compliance-index',
-  'score/overall',
-  'score/zone-wise',
-  'specialized/commercial',
-  'specialized/educational',
-  'specialized/factory',
-  'specialized/hospital',
-  'specialized/residential',
-  'specialized/restaurant',
-  'specialized/temple',
-  'timing/bhumi-pujan',
-  'timing/construction-start',
-  'timing/grihapravesh',
-  'timing/vastu-shanti',
-];
 
 // Literal path segments under /v2/astrology/vastu/room/{roomType} — the
 // "Room placement" family in the real endpoint inventory.
@@ -336,7 +192,7 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
     {
       op: z.string().describe('Path suffix under /v2/astrology/vastu/, e.g. "score/overall" or "placement/borewell". A leading slash or surrounding whitespace is trimmed.'),
       params: z.record(z.string(), z.unknown()).default({}).describe('Request body for the operation. Shape depends on the operation.'),
-      idempotencyKey: z.string().min(1).max(200).optional().describe('Required for assessments/batch. Retain the same key for retries of one logical batch; use a new key for a new batch. Sent as the Idempotency-Key header, outside the body.'),
+      idempotencyKey: z.string().min(1).max(200).optional().describe('Required for assessments/batch and plan/instant-report. Retain the same key for retries of one batch or report; use a new key for a new one. Sent as the Idempotency-Key header, outside the body.'),
     },
     async (args) => safeTool(async () => {
       // Path-safety: `op` is agent-supplied and appended to the URL, so it must
@@ -365,10 +221,10 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
         for (const [k, v] of Object.entries(args.params)) query[k] = String(v);
         result = await client.get(`/v2/astrology/vastu/${op}`, query);
       } else {
-        if (op === 'assessments/batch' && !args.idempotencyKey?.trim()) {
-          throw new SafeToolInputError('assessments/batch requires a retained Idempotency-Key');
+        if ((op === 'assessments/batch' || op === 'plan/instant-report') && !args.idempotencyKey?.trim()) {
+          throw new SafeToolInputError(`${op} requires a retained Idempotency-Key`);
         }
-        result = await client.post(`/v2/astrology/vastu/${op}`, args.params, undefined, args.idempotencyKey);
+        result = await client.post(`/v2/astrology/vastu/${op}`, args.params, op === 'plan/instant-report' ? 120_000 : undefined, args.idempotencyKey);
       }
       return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] };
     })

@@ -50,7 +50,7 @@ for (const question of [
   test(`every setting reaches the API by its own name: ${question}`, async (t) => {
     const { call, sent } = await connect(t, 200, { success: true, response: 'read' });
     const settings = {
-      webSearch: true, show: ['chart', 'card'], memoryUserId: 'user:42@app', effort: 'high', detail: 'brief', maxTokens: 900,
+      webSearch: true, show: ['chart', 'card', 'file', 'questions'], memoryUserId: 'user:42@app', effort: 'high', model: 'pro-ultra', thinking: { type: 'disabled' }, detail: 'brief', maxTokens: 900,
       promptSystem: 'kp', systemPrompt: 'Answer as our astrologer.', responseFormat: 'json_schema',
       responseSchema: { type: 'object', additionalProperties: false, properties: { sign: { type: 'string' } } },
       vastuContext: { report: { note: 'रसोई दक्षिण-पूर्व में है' } },
@@ -154,7 +154,10 @@ for (const [status, code, says] of [
   // test-change-ok: the limit moved to the model API's own
   [400, 'ATTACHMENT_INPUT_UNREADABLE', /password/],
   [400, 'ATTACHMENT_INPUT_REJECTED', /600|passwords/],
-  [400, 'INVALID_SHOW', /"chart", "art" and "card"/],
+  // test-change-ok: show also takes a file and next questions
+  [400, 'INVALID_SHOW', /"card", "file" and "questions"/],
+  [400, 'INVALID_MODEL', /"pro-ultra-max"/],
+  [400, 'INVALID_THINKING', /"high" or lower/],
   [403, 'CROSS_CHAT_MEMORY_OFF', /dashboard/],
   [404, 'MEMORY_NOT_FOUND', /Nothing is saved/],
   [400, 'toString', /Check the tool input/],

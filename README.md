@@ -22,7 +22,7 @@ Get your API key at [vedika.io/pricing](https://vedika.io/pricing) (starts at $1
 >
 > - Put it in the **gitignored** local settings file for your client, never the
 >   shared one. A key in a committed config is a key you have published.
-> - **Pin the version.** The examples below pin `@2.2.0`. `npx -y @vedika-io/mcp-server`
+> - **Pin the version.** The examples below pin `@2.2.1`. `npx -y @vedika-io/mcp-server`
 >   with no version resolves whatever npm currently tags `latest` on *every start*, so
 >   a bad or hijacked release runs the moment it is published, with nothing recording
 >   which version you were on.
@@ -41,7 +41,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
+      "args": ["-y", "@vedika-io/mcp-server@2.2.1"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -64,7 +64,7 @@ Add to `.claude/settings.local.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
+      "args": ["-y", "@vedika-io/mcp-server@2.2.1"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -81,7 +81,7 @@ Add to Cursor Settings > MCP Servers:
 {
   "vedika": {
     "command": "npx",
-    "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
+    "args": ["-y", "@vedika-io/mcp-server@2.2.1"],
     "env": {
       "VEDIKA_API_KEY": "vk_live_your_key_here"
     }
@@ -98,7 +98,7 @@ Add to `~/.windsurf/mcp_config.json`:
   "mcpServers": {
     "vedika": {
       "command": "npx",
-      "args": ["-y", "@vedika-io/mcp-server@2.2.0"],
+      "args": ["-y", "@vedika-io/mcp-server@2.2.1"],
       "env": {
         "VEDIKA_API_KEY": "vk_live_your_key_here"
       }
@@ -136,7 +136,7 @@ Prices per call: [vedika.io/pricing](https://vedika.io/pricing).
 | `vedika_conversation` | List, get, delete, or extend multi-turn conversations. |
 | `vedika_memory_read`, `vedika_memory_replace`, `vedika_memory_delete` | What is saved across chats for one of your end users. Free. |
 
-With `speed: "pro-ultra"`, `vedika_ai_chat` also takes:
+Vedika Pro Ultra answers unless `model` is `"pro-ultra-max"`, the stronger model, which costs more. `vedika_ai_chat` also takes:
 
 | Input | What it does |
 |-------|--------------|
@@ -148,7 +148,9 @@ With `speed: "pro-ultra"`, `vedika_ai_chat` also takes:
 | `memoryUserId` | Uses what is saved for this end user, when cross-chat memory is on for the key. |
 | `responseSchema` | With `responseFormat: "json_schema"`, the answer is JSON in your shape. |
 
-On every speed it also takes `stop` (one stop sequence, or up to 4) and `idempotencyKey`: the same key with the same question within 6 hours returns the first answer, free.
+It also takes `stop` (one stop sequence, or up to 4) and `idempotencyKey`: the same key with the same question within 6 hours returns the first answer, free.
+
+`speed` chose between levels that are retired. Older calls keep working: Vedika Pro Ultra answers them, at its price.
 
 Your own tools stay in your agent: it can call them itself, before or after it asks Vedika.
 
@@ -180,7 +182,7 @@ Your own tools stay in your agent: it can call them itself, before or after it a
 | Tool | Types |
 |------|-------|
 | `vedika_horoscope` | Vedic daily/weekly/monthly; Western daily or advanced daily |
-| `vedika_numerology` | life-path, destiny, personality, soul-urge, personal-year, complete, compatibility |
+| `vedika_numerology` | life-path, destiny, personality, soul-urge, personal-year, complete, compatibility, chaldean-name, chaldean-life-path |
 | `vedika_varshaphal` | Vedic annual solar return (Tajaka system) |
 
 ### Supplementary
@@ -233,7 +235,7 @@ Your own tools stay in your agent: it can call them itself, before or after it a
 | Tool | Description |
 |------|-------------|
 | `vedika_daily_bundle` | The day's general content in one call: tarot card, angel number, crystal, mantra, moon phase, rune and I Ching. Not a per-sign horoscope. |
-| `vedika_numerology_complete` | Full numerology report: Life Path, Destiny, Soul Urge, Personality, Maturity, Pinnacles, Challenges, Karmic Debt/Lessons. Pythagorean or Chaldean. |
+| `vedika_numerology_complete` | Full numerology report: Life Path, Destiny, Soul Urge, Personality, Maturity, Pinnacles, Challenges, Karmic Debt/Lessons. Pythagorean. |
 
 ### Utility
 
@@ -548,7 +550,7 @@ All errors are returned as MCP tool errors with descriptive messages:
 
 | Request Type | Timeout | Retries |
 |-------------|---------|---------|
-| AI chat (`vedika_ai_chat`) | 90s | No retry (already long) |
+| AI chat (`vedika_ai_chat`) | 120s | No retry (already long) |
 | POST computation endpoints | 30s | 1 retry on 5xx |
 | GET endpoints | 15s | 1 retry on 5xx |
 
@@ -577,7 +579,7 @@ Get your API key at [vedika.io/pricing](https://vedika.io/pricing).
 - **HTTP**: Native `fetch` (no axios)
 - **Idempotency**: Every call carries one `Idempotency-Key`; Vastu scan operations carry their identity in the body and send none. A tool that takes an explicit `idempotencyKey` (`vedika_ai_chat`, Vastu batch, jobs and `vastu_operation`) sends yours, also as `x-request-id`.
 - **Retry**: One retry with 1s backoff on 5xx or a dropped connection, under the same key, so a paid call is charged once. 4xx responses, including 402 and 429, are never retried.
-- **Timeouts**: AI chat 90s, POST computation 30s, GET endpoints 15s
+- **Timeouts**: AI chat 120s, POST computation 30s, GET endpoints 15s
 - **Module format**: This package is ESM-only (`"type": "module"`). Running it
   via `npx`/the `vedika-mcp-server` bin (the normal MCP-client setup above)
   works regardless of your own project's module format. If you instead import

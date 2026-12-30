@@ -6,7 +6,7 @@ import { safeTool } from '../tool-wrapper.js';
 /** The caller's own id for one of their end users. "." and ".." are not ids: a URL would drop them. */
 export const MemoryUserId = z.string().regex(/^(?!\.{1,2}$)[A-Za-z0-9._:@-]{1,128}$/);
 
-const MAX_MEMORY_CHARS = 6_000;
+const MAX_MEMORY_CHARS = 102_400;
 
 /** What is saved across chats for one end user: one tool to read it, one to replace it, one to delete it. */
 export function registerMemoryTools(server: McpServer, client: VedikaApiClient): void {
@@ -26,7 +26,7 @@ export function registerMemoryTools(server: McpServer, client: VedikaApiClient):
     'Replace what is saved across chats for one end user, such as to correct it. The old text is gone. Needs cross-chat memory on for the key (dashboard, AI defaults). Free.',
     {
       memoryUserId,
-      text: z.string().min(1).max(MAX_MEMORY_CHARS).describe('The whole new text, up to 6,000 characters.'),
+      text: z.string().min(1).max(MAX_MEMORY_CHARS).describe('The whole new text, up to 100 kB (102,400 bytes).'),
     },
     async (args) => safeTool(async () => reply(await client.put(path(args.memoryUserId), { text: args.text })))
   );

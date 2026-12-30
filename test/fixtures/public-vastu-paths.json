@@ -68,6 +68,7 @@
     "/v2/astrology/vastu/plan/import-ifc": {},
     "/v2/astrology/vastu/plan/import-image": {},
     "/v2/astrology/vastu/plan/import-pdf": {},
+    "/v2/astrology/vastu/plan/instant-report": {},
     "/v2/astrology/vastu/plan/optimize": {},
     "/v2/astrology/vastu/plan/report": {},
     "/v2/astrology/vastu/plan/upload": {},

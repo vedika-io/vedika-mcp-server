@@ -1,6 +1,6 @@
 {
   "name": "@vedika-io/mcp-server",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "MCP server for Vedika astrology and Vastu APIs",
   "type": "module",
   "main": "dist/index.js",
