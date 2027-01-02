@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { BirthDetailsSchema, extractBirthDetails } from '../schemas.js';
 import { safeTool } from '../tool-wrapper.js';
@@ -14,14 +14,16 @@ const ENDPOINTS: Record<string, string> = {
 };
 
 export function registerBirthChartTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_birth_chart',
-    'Generate a Vedic birth chart (Kundli) with planetary positions, house cusps, ascendant, nakshatras, and dignities. All calculations use XALEN Ephemeris (sidereal, Lahiri ayanamsa default). "kundli" returns the full chart. "planetary-positions" returns all 9 planets + Rahu/Ketu with sign, degree, house, nakshatra, retrograde status. "house-cusps" returns all 12 house boundaries. "ascendant" returns lagna details.',
     {
-      type: z.enum(['kundli', 'birth-chart', 'planetary-positions', 'house-cusps', 'ascendant', 'birth-details'])
-        .default('kundli')
-        .describe('Chart type. kundli=full chart with houses+planets (default). birth-chart=basic positions. planetary-positions=all planets. house-cusps=12 house boundaries. ascendant=lagna only. birth-details=processed birth data.'),
-      ...BirthDetailsSchema.shape,
+      description: 'Generate a Vedic birth chart (Kundli) with planetary positions, house cusps, ascendant, nakshatras, and dignities. All calculations use XALEN Ephemeris (sidereal, Lahiri ayanamsa default). "kundli" returns the full chart. "planetary-positions" returns all 9 planets + Rahu/Ketu with sign, degree, house, nakshatra, retrograde status. "house-cusps" returns all 12 house boundaries. "ascendant" returns lagna details.',
+      inputSchema: z.object({
+        type: z.enum(['kundli', 'birth-chart', 'planetary-positions', 'house-cusps', 'ascendant', 'birth-details'])
+          .default('kundli')
+          .describe('Chart type. kundli=full chart with houses+planets (default). birth-chart=basic positions. planetary-positions=all planets. house-cusps=12 house boundaries. ascendant=lagna only. birth-details=processed birth data.'),
+        ...BirthDetailsSchema.shape,
+      }),
     },
     async (args) => safeTool(async () => {
       const path = ENDPOINTS[args.type] ?? ENDPOINTS['kundli'];

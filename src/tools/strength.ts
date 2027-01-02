@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { BirthDetailsSchema, extractBirthDetails } from '../schemas.js';
 import { safeTool } from '../tool-wrapper.js';
@@ -13,13 +13,15 @@ const ENDPOINTS: Record<string, string> = {
 };
 
 export function registerStrengthTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_strength',
-    'Calculate planetary strength and relationships. Chandra Bala = Moon strength (8 types for muhurta timing). Tara Bala = nakshatra compatibility (9 Tara groups). Upagraha = sub-planet positions (Dhuma, Vyatipata, Parivesha, Chapa, Upaketu, Gulika, Mandi). Planet Relationship = Naisargika Maitri friendship table per BPHS. Shadbala = the 6-fold strength system (Sthana, Dig, Kala, Cheshta, Naisargika, Drik bala), normalized 0-100.',
     {
-      type: z.enum(['chandra-bala', 'tara-bala', 'upagraha', 'planet-relationship', 'shadbala'])
-        .describe('chandra-bala=Moon strength. tara-bala=nakshatra compatibility. upagraha=sub-planets. planet-relationship=friendship table. shadbala=6-fold strength (most comprehensive).'),
-      ...BirthDetailsSchema.shape,
+      description: 'Calculate planetary strength and relationships. Chandra Bala = Moon strength (8 types for muhurta timing). Tara Bala = nakshatra compatibility (9 Tara groups). Upagraha = sub-planet positions (Dhuma, Vyatipata, Parivesha, Chapa, Upaketu, Gulika, Mandi). Planet Relationship = Naisargika Maitri friendship table per BPHS. Shadbala = the 6-fold strength system (Sthana, Dig, Kala, Cheshta, Naisargika, Drik bala), normalized 0-100.',
+      inputSchema: z.object({
+        type: z.enum(['chandra-bala', 'tara-bala', 'upagraha', 'planet-relationship', 'shadbala'])
+          .describe('chandra-bala=Moon strength. tara-bala=nakshatra compatibility. upagraha=sub-planets. planet-relationship=friendship table. shadbala=6-fold strength (most comprehensive).'),
+        ...BirthDetailsSchema.shape,
+      }),
     },
     async (args) => safeTool(async () => {
       const path = ENDPOINTS[args.type] ?? ENDPOINTS['shadbala'];

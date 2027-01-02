@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { LocationSchema, extractLocationParams } from '../schemas.js';
 import { safeTool } from '../tool-wrapper.js';
@@ -18,14 +18,16 @@ const ENDPOINTS: Record<string, string> = {
 };
 
 export function registerMuhurtaTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_muhurta',
-    'Calculate auspicious and inauspicious time periods for today or a specific date. Choghadiya divides the day into ~90-minute slots. Hora assigns planetary rulers to each hour. Rahu Kaal, Gulika Kaal, Yamaghanta are inauspicious periods to avoid. Abhijit Muhurta is the most auspicious midday window. Brahma Muhurta is the pre-dawn spiritual window. "combined" returns choghadiya+hora+rahu-kaal. "auspicious" returns only good periods. Location defaults to Delhi.',
     {
-      type: z.enum(['choghadiya', 'hora', 'rahu-kaal', 'gulika-kaal', 'yamaghanta', 'abhijit', 'brahma', 'durmuhurta', 'combined', 'auspicious'])
-        .describe('Muhurta type. See tool description for what each returns.'),
-      date: z.string().optional().describe('Date in YYYY-MM-DD format. Defaults to today.'),
-      ...LocationSchema.shape,
+      description: 'Calculate auspicious and inauspicious time periods for today or a specific date. Choghadiya divides the day into ~90-minute slots. Hora assigns planetary rulers to each hour. Rahu Kaal, Gulika Kaal, Yamaghanta are inauspicious periods to avoid. Abhijit Muhurta is the most auspicious midday window. Brahma Muhurta is the pre-dawn spiritual window. "combined" returns choghadiya+hora+rahu-kaal. "auspicious" returns only good periods. Location defaults to Delhi.',
+      inputSchema: z.object({
+        type: z.enum(['choghadiya', 'hora', 'rahu-kaal', 'gulika-kaal', 'yamaghanta', 'abhijit', 'brahma', 'durmuhurta', 'combined', 'auspicious'])
+          .describe('Muhurta type. See tool description for what each returns.'),
+        date: z.string().optional().describe('Date in YYYY-MM-DD format. Defaults to today.'),
+        ...LocationSchema.shape,
+      }),
     },
     async (args) => safeTool(async () => {
       const path = ENDPOINTS[args.type] ?? ENDPOINTS['choghadiya'];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 import { VedikaApiClient } from '../src/client.js';
 import { registerAllTools } from '../src/tools/index.js';
@@ -23,7 +23,6 @@ function serve(t: test.TestContext, clientVersion?: { name: string; version: str
   const handlers = new Map<string, Handler>();
   const capture = (name: string, ...rest: unknown[]) => { handlers.set(name, rest.at(-1) as Handler); };
   const server = {
-    tool: capture,
     registerTool: capture,
     registerResource: () => undefined,
     server: { getClientVersion: () => clientVersion },

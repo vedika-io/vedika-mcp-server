@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { z } from 'zod';
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 import type { VedikaApiClient } from '../src/client.js';
 import { registerVastuTools } from '../src/tools/vastu.js';
@@ -21,15 +21,15 @@ type ApiCall = {
 // the API calls each makes, with the real client's get/post signatures.
 function captureVastuTools() {
   const schemas = new Map<string, z.ZodRawShape>();
+  const descriptions = new Map<string, string>();
   const handlers = new Map<string, ToolHandler>();
   const calls: ApiCall[] = [];
 
   const server = {
-    tool: (...args: unknown[]) => {
-      const name = args[0] as string;
-      const handler = args.at(-1) as ToolHandler;
+    registerTool: (name: string, config: { description: string; inputSchema: z.ZodObject }, handler: ToolHandler) => {
       handlers.set(name, handler);
-      schemas.set(name, args[2] as z.ZodRawShape);
+      schemas.set(name, config.inputSchema.shape);
+      descriptions.set(name, config.description);
     },
   } as unknown as McpServer;
 
@@ -45,7 +45,7 @@ function captureVastuTools() {
   } as unknown as VedikaApiClient;
 
   registerVastuTools(server, client);
-  return { handlers, calls, schemas };
+  return { handlers, calls, schemas, descriptions };
 }
 
 // The 11 GET-only reference tables, version catalog and GET+POST dual, registered in
@@ -66,6 +66,16 @@ const GET_OPS = [
   'rules/versions',
 ];
 const POST_OPS = ['score/overall', 'placement/borewell', 'entrance/pada', 'plan/analyze', 'plan/compare-versions', 'receipt/verify'];
+
+// Until September 2026 the API answered from a coarse grid of India; the tool text kept saying so, and an assistant that
+// read it would refuse the call for a house in London.
+test('vastu_declination names the model and the places the API answers for', () => {
+  const text = captureVastuTools().descriptions.get('vastu_declination') ?? '';
+  assert.match(text, /World Magnetic Model 2025/);
+  assert.match(text, /worldwide/i);
+  assert.match(text, /True bearing = compass bearing \+ declinationDeg/);
+  assert.doesNotMatch(text, /for India|coarse|estimate/i);
+});
 
 test('vastu_operation: references, version catalog and declination dispatch GET, others POST', async () => {
   const { handlers, calls } = captureVastuTools();

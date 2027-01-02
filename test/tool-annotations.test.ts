@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { McpServer } from '@modelcontextprotocol/server';
 
 import { VedikaApiClient } from '../src/client.js';
 import { annotateTools, TOOL_ANNOTATIONS } from '../src/tool-annotations.js';
@@ -63,7 +62,7 @@ test('a read-only tool never destroys, and the delete and cancel tools say so', 
 });
 
 test('registering a tool with no manifest entry fails at once', () => {
-  const server = { tool: () => undefined, registerTool: () => undefined } as unknown as McpServer;
+  const server = { registerTool: () => undefined } as unknown as McpServer;
   annotateTools(server);
-  assert.throws(() => (server as unknown as { tool: (n: string) => void }).tool('vedika_new_unlisted'), /no entry in TOOL_ANNOTATIONS/);
+  assert.throws(() => (server as unknown as { registerTool: (n: string) => void }).registerTool('vedika_new_unlisted'), /no entry in TOOL_ANNOTATIONS/);
 });

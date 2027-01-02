@@ -1,18 +1,26 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.vedika-io/vedika-mcp-server",
+  "name": "io.vedika/vedika-mcp-server",
   "title": "Vedika Astrology and Vastu",
   "description": "Tools for Vedika astrology calculations, conversational readings and Vastu APIs.",
+  "websiteUrl": "https://vedika.io/plugins",
+  "icons": [
+    {
+      "src": "https://vedika.io/assets/logos/vedika-badge-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/vedika-io/vedika-mcp-server",
     "source": "github"
   },
-  "version": "2.2.1",
+  "version": "2.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@vedika-io/mcp-server",
-      "version": "2.2.1",
+      "version": "2.3.0",
       "transport": {
         "type": "stdio"
       },
@@ -29,7 +37,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.vedika.io/mcp"
+      "url": "https://mcp.vedika.io/mcp/apps"
     }
   ]
 }

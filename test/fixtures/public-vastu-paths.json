@@ -72,6 +72,7 @@
     "/v2/astrology/vastu/plan/optimize": {},
     "/v2/astrology/vastu/plan/report": {},
     "/v2/astrology/vastu/plan/upload": {},
+    "/v2/astrology/vastu/plot/ayadi": {},
     "/v2/astrology/vastu/plot/extensions-cuts": {},
     "/v2/astrology/vastu/plot/from-survey": {},
     "/v2/astrology/vastu/plot/orientation": {},

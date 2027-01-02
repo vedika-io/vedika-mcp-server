@@ -10,7 +10,7 @@ test('registry discovery identifies the exact published package and runtime vers
   const lock = readJson('package-lock.json');
   const server = readJson('server.json');
   assert.equal(server.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
-  assert.equal(server.name, 'io.github.vedika-io/vedika-mcp-server');
+  assert.equal(server.name, 'io.vedika/vedika-mcp-server');
   assert.equal(manifest.mcpName, server.name);
   assert.equal(server.version, manifest.version);
   assert.equal(MCP_SERVER_VERSION, manifest.version);
@@ -37,7 +37,7 @@ test('discovery requests credentials privately without embedding a value or chan
   assert.equal(variables[0].value, undefined);
   assert.equal(variables[0].default, undefined);
   assert.equal(variables[0].placeholder, undefined);
-  assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://mcp.vedika.io/mcp' }]);
+  assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://mcp.vedika.io/mcp/apps' }]);
   assert.equal(server.packages[0].packageArguments, undefined);
 });
 
@@ -64,13 +64,15 @@ test('AI discovery copy states conditional coverage and directs users to current
   assert.equal(unsupported.test('precision-validated chart computation (30 languages)'), true);
 });
 
-test('README install examples pin the version being published', () => {
-  const manifest = readJson('package.json');
+// The newest version on npm. Change it together with the README when npm has a newer one.
+const NPM_VERSION = '2.2.1';
+test('README install examples pin a version npm has', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   const pins = [...readme.matchAll(/@vedika-io\/mcp-server@(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
   assert.ok(pins.length >= 4, 'expected the install examples to pin a version');
-  assert.deepEqual([...new Set(pins)], [manifest.version]);
-  assert.ok(readme.includes(`pin \`@${manifest.version}\``));
+  assert.deepEqual([...new Set(pins)], [NPM_VERSION]);
+  assert.ok(readme.includes(`pin \`@${NPM_VERSION}\``));
+  assert.ok(readme.includes(`newest version is ${NPM_VERSION}.`));
 });
 
 // The public copy of this folder has no website beside it, so the check is skipped there.

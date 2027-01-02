@@ -1,21 +1,23 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { SignEnum } from '../schemas.js';
 import { safeTool, SafeToolInputError } from '../tool-wrapper.js';
 
 export function registerHoroscopeTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_horoscope',
-    'Get a daily, weekly, or monthly Vedic horoscope, or a daily Western horoscope, for a zodiac sign. Western with advanced=true uses the advanced registered route. Unsupported Western weekly/monthly requests fail before any API call. Accepts English (aries-pisces) and Hindi (mesha-meena) sign names. Consult current Vedika API pricing before use.',
     {
-      sign: SignEnum.describe('Zodiac sign. English (aries-pisces) or Hindi (mesha-meena).'),
-      period: z.enum(['daily', 'weekly', 'monthly']).optional()
-        .describe('Horoscope period. Default: daily. Western currently supports daily only.'),
-      system: z.enum(['vedic', 'western']).optional()
-        .describe('vedic=sidereal Moon sign (default). western=tropical Sun sign.'),
-      advanced: z.boolean().optional()
-        .describe('Western only — include precision tropical positions.'),
+      description: 'Get a daily, weekly, or monthly Vedic horoscope, or a daily Western horoscope, for a zodiac sign. Western with advanced=true uses the advanced registered route. Unsupported Western weekly/monthly requests fail before any API call. Accepts English (aries-pisces) and Hindi (mesha-meena) sign names. Consult current Vedika API pricing before use.',
+      inputSchema: z.object({
+        sign: SignEnum.describe('Zodiac sign. English (aries-pisces) or Hindi (mesha-meena).'),
+        period: z.enum(['daily', 'weekly', 'monthly']).optional()
+          .describe('Horoscope period. Default: daily. Western currently supports daily only.'),
+        system: z.enum(['vedic', 'western']).optional()
+          .describe('vedic=sidereal Moon sign (default). western=tropical Sun sign.'),
+        advanced: z.boolean().optional()
+          .describe('Western only — include precision tropical positions.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const sign = args.sign;

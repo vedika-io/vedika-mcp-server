@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { z, type ZodRawShape } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z, type ZodObject } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../src/client.js';
 import { registerConversationTool } from '../src/tools/conversation.js';
 import { registerUsageTool } from '../src/tools/usage.js';
@@ -9,21 +9,21 @@ import { registerUsageTool } from '../src/tools/usage.js';
 type Result = { content: Array<{ type: 'text'; text: string }>; isError?: boolean };
 function capture(register: (server: McpServer, client: VedikaApiClient) => void) {
   let description = '';
-  let shape: ZodRawShape = {};
+  let schema: ZodObject = z.object({});
   let handler: (args: Record<string, unknown>) => Promise<Result>;
   const calls: Array<{ path: string; params?: Record<string, string> }> = [];
   const response = { success: true, data: [], count: 0, truncated: true, scanLimit: 1000 };
-  const server = { tool: (...args: unknown[]) => {
-    description = args[1] as string;
-    shape = args[2] as ZodRawShape;
-    handler = args[3] as typeof handler;
+  const server = { registerTool: (_name: string, config: { description: string; inputSchema: ZodObject }, run: typeof handler) => {
+    description = config.description;
+    schema = config.inputSchema;
+    handler = run;
   } } as unknown as McpServer;
   const client = { get: async (path: string, params?: Record<string, string>) => {
     calls.push({ path, params });
     return response;
   } } as unknown as VedikaApiClient;
   register(server, client);
-  return { description, shape, calls, response, invoke: async (args: Record<string, unknown>) => handler(z.object(shape).parse(args)) };
+  return { description, shape: schema.shape, calls, response, invoke: async (args: Record<string, unknown>) => handler(schema.parse(args)) };
 }
 
 test('conversation lists expose bounded limits and continuation', async () => {

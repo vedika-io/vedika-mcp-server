@@ -1,6 +1,6 @@
 {
   "name": "@vedika-io/mcp-server",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "MCP server for Vedika astrology and Vastu APIs",
   "type": "module",
   "main": "dist/index.js",
@@ -69,17 +69,17 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/node": "^20.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
   },
   "overrides": {
-    "esbuild": "^0.28.1",
-    "fast-uri": "3.1.9"
+    "esbuild": "^0.28.1"
   },
   "files": [
     "dist",
@@ -87,5 +87,5 @@
     "LICENSE",
     "server.json"
   ],
-  "mcpName": "io.github.vedika-io/vedika-mcp-server"
+  "mcpName": "io.vedika/vedika-mcp-server"
 }

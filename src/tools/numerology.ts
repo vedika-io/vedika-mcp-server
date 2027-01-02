@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { NumerologyPersonSchema } from '../schemas.js';
 import { safeTool } from '../tool-wrapper.js';
@@ -17,17 +17,19 @@ const ENDPOINTS: Record<string, string> = {
 };
 
 export function registerNumerologyTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_numerology',
-    'Numerology numbers, counted with the Pythagorean letter table; chaldean-name and chaldean-life-path are the Chaldean ones. Life Path (birth date) = life purpose. Destiny/Expression (full name) = talents. Personality (consonants) = how others see you. Soul Urge (vowels) = inner desires. Personal Year = current year theme. Complete = all core numbers + pinnacle cycles. Compatibility = two-person comparison.',
     {
-      type: z.enum(['life-path', 'destiny', 'personality', 'soul-urge', 'personal-year', 'complete', 'compatibility', 'chaldean-name', 'chaldean-life-path'])
-        .describe('Calculation type.'),
-      name: z.string().optional().describe('Full name. Required for destiny, personality, soul-urge, complete, chaldean-name.'),
-      birthDate: z.string().optional().describe('Birth date YYYY-MM-DD. Required for life-path, personal-year, complete, chaldean-life-path.'),
-      year: z.number().optional().describe('For personal-year only — which year. Defaults to current.'),
-      person1: NumerologyPersonSchema.optional().describe('First person for compatibility.'),
-      person2: NumerologyPersonSchema.optional().describe('Second person for compatibility.'),
+      description: 'Numerology numbers, counted with the Pythagorean letter table; chaldean-name and chaldean-life-path are the Chaldean ones. Life Path (birth date) = life purpose. Destiny/Expression (full name) = talents. Personality (consonants) = how others see you. Soul Urge (vowels) = inner desires. Personal Year = current year theme. Complete = all core numbers + pinnacle cycles. Compatibility = two-person comparison.',
+      inputSchema: z.object({
+        type: z.enum(['life-path', 'destiny', 'personality', 'soul-urge', 'personal-year', 'complete', 'compatibility', 'chaldean-name', 'chaldean-life-path'])
+          .describe('Calculation type.'),
+        name: z.string().optional().describe('Full name. Required for destiny, personality, soul-urge, complete, chaldean-name.'),
+        birthDate: z.string().optional().describe('Birth date YYYY-MM-DD. Required for life-path, personal-year, complete, chaldean-life-path.'),
+        year: z.number().optional().describe('For personal-year only — which year. Defaults to current.'),
+        person1: NumerologyPersonSchema.optional().describe('First person for compatibility.'),
+        person2: NumerologyPersonSchema.optional().describe('Second person for compatibility.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const path = ENDPOINTS[args.type] ?? ENDPOINTS['complete'];

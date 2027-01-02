@@ -6,9 +6,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { McpServer } from '@modelcontextprotocol/server';
 
 import { VedikaApiClient } from '../src/client.js';
 import {
@@ -44,7 +43,7 @@ for (const profile of ['full', 'store'] as const) {
 
 test('vastu.ts re-exports the generated VASTU_OPERATIONS list', () => {
   assert.strictEqual(VASTU_EXPORTED, VASTU_OPERATIONS);
-  assert.equal(VASTU_OPERATIONS.length, 144);
+  assert.equal(VASTU_OPERATIONS.length, 145);
 });
 
 test('AI_TOOL_OPERATIONS is non-empty, unique, and matches OpenAPI x-ai-use: tool', () => {

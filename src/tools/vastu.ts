@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { VASTU_OPERATIONS } from '../generated-tool-list.js';
 import { safeTool, SafeToolInputError } from '../tool-wrapper.js';
@@ -86,17 +86,19 @@ const REFERENCE_TABLE_PATHS: Record<string, string> = {
 };
 
 export function registerVastuTools(server: McpServer, client: VedikaApiClient, options: { anyOperation?: boolean } = {}): void {
-  server.tool(
+  server.registerTool(
     'vastu_reference',
-    'Look up a static Vastu Shastra reference table — no calculation, no building input required. mandala-9-zone/mandala-45-devatas/mandala-64-pada = the Vastu Purusha Mandala grids and their presiding devatas. directions-8/16/32 = the compass direction system at increasing resolution. defects-catalog/remedies-catalog = known Vastu doshas (defects) and their corresponding remedies. colors-by-zone/materials-by-zone = recommended colors/materials per compass zone. gate-obstructions = the Brihat Samhita 53.76-81 table of features (road/tree/well/pillar/etc.) opposite the main gate and their verdicts. Billed reference operation.',
     {
-      table: z.enum([
-        'mandala-9-zone', 'mandala-45-devatas', 'mandala-64-pada',
-        'directions-8', 'directions-16', 'directions-32',
-        'defects-catalog', 'remedies-catalog',
-        'colors-by-zone', 'materials-by-zone',
-        'gate-obstructions',
-      ]).describe('Which reference table to fetch.'),
+      description: 'Look up a static Vastu Shastra reference table — no calculation, no building input required. mandala-9-zone/mandala-45-devatas/mandala-64-pada = the Vastu Purusha Mandala grids and their presiding devatas. directions-8/16/32 = the compass direction system at increasing resolution. defects-catalog/remedies-catalog = known Vastu doshas (defects) and their corresponding remedies. colors-by-zone/materials-by-zone = recommended colors/materials per compass zone. gate-obstructions = the Brihat Samhita 53.76-81 table of features (road/tree/well/pillar/etc.) opposite the main gate and their verdicts. Billed reference operation.',
+      inputSchema: z.object({
+        table: z.enum([
+          'mandala-9-zone', 'mandala-45-devatas', 'mandala-64-pada',
+          'directions-8', 'directions-16', 'directions-32',
+          'defects-catalog', 'remedies-catalog',
+          'colors-by-zone', 'materials-by-zone',
+          'gate-obstructions',
+        ]).describe('Which reference table to fetch.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const path = REFERENCE_TABLE_PATHS[args.table] ?? REFERENCE_TABLE_PATHS['mandala-9-zone'];
@@ -105,15 +107,17 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
     })
   );
 
-  server.tool(
+  server.registerTool(
     'vastu_audit_floor_plan',
-    'Audit an entire floor plan for Vastu compliance in one call — pass every room in the building with the compass zone it actually occupies, and get back a per-room compliance verdict, severity, and remedy for anything misplaced, plus an overall score. Use vastu_room_placement instead if you only need guidance for a single room.',
     {
-      rooms: z.array(z.object({
-        roomType: z.string()
-          .describe('Room type. Free text — synonyms are normalized server-side (e.g. "master bedroom", "pooja"/"puja"/"mandir", "toilet"/"bathroom", "store"/"storage", "stairs"/"staircase", "entrance"/"door").'),
-        zone: VastuZoneEnum.describe('Compass zone the room actually occupies in the building.'),
-      })).min(1).describe('Every room in the building with its placed zone.'),
+      description: 'Audit an entire floor plan for Vastu compliance in one call — pass every room in the building with the compass zone it actually occupies, and get back a per-room compliance verdict, severity, and remedy for anything misplaced, plus an overall score. Use vastu_room_placement instead if you only need guidance for a single room.',
+      inputSchema: z.object({
+        rooms: z.array(z.object({
+          roomType: z.string()
+            .describe('Room type. Free text — synonyms are normalized server-side (e.g. "master bedroom", "pooja"/"puja"/"mandir", "toilet"/"bathroom", "store"/"storage", "stairs"/"staircase", "entrance"/"door").'),
+          zone: VastuZoneEnum.describe('Compass zone the room actually occupies in the building.'),
+        })).min(1).describe('Every room in the building with its placed zone.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const result = await client.post('/v2/astrology/vastu/audit/floor-plan', { rooms: args.rooms });
@@ -121,12 +125,14 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
     })
   );
 
-  server.tool(
+  server.registerTool(
     'vastu_room_placement',
-    'Get Vastu Shastra placement guidance for ONE room type in a specific (or proposed) compass zone — whether it is compliant, the severity if not, the recommended zone, and the remedy. One dedicated backend endpoint per room type. Use vastu_audit_floor_plan instead to check a whole building at once.',
     {
-      roomType: VastuRoomTypeEnum.describe('Which room to check.'),
-      zone: VastuZoneEnum.describe('The compass zone this room is placed (or proposed to be placed) in.'),
+      description: 'Get Vastu Shastra placement guidance for ONE room type in a specific (or proposed) compass zone — whether it is compliant, the severity if not, the recommended zone, and the remedy. One dedicated backend endpoint per room type. Use vastu_audit_floor_plan instead to check a whole building at once.',
+      inputSchema: z.object({
+        roomType: VastuRoomTypeEnum.describe('Which room to check.'),
+        zone: VastuZoneEnum.describe('The compass zone this room is placed (or proposed to be placed) in.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const result = await client.post(`/v2/astrology/vastu/room/${args.roomType}`, { zone: args.zone });
@@ -134,15 +140,17 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
     })
   );
 
-  server.tool(
+  server.registerTool(
     'vastu_mandala_project',
-    'Project a Vastu Purusha Mandala grid onto a plot polygon. "9-zone" = the coarse 9-sector grid. "81-pada" = the 81-square plan of Brihat Samhita 53.43-48: each cell carries its verse square number and, where the verse names one, the devata it seats there (28 squares have none). Fitting that grid to YOUR polygon is a computed layout convention, not a classical measurement. "brahmasthan" = just the central sacred zone that must stay unbuilt. Returns which mandala cell/devata falls where on the plot.',
     {
-      scheme: VastuMandalaSchemeEnum.describe('Which mandala grid to project.'),
-      plotPolygon: z.array(VastuPlotPointSchema).min(3)
-        .describe('Plot boundary as an array of >=3 [x, y] points, in plan-view coordinates (e.g. meters or feet).'),
-      bearingDeg: z.number().min(0).max(360).optional()
-        .describe('True-north bearing of the plot in degrees (0-360). Default: 0 (grid already north-aligned).'),
+      description: 'Project a Vastu Purusha Mandala grid onto a plot polygon. "9-zone" = the coarse 9-sector grid. "81-pada" = the 81-square plan of Brihat Samhita 53.43-48: each cell carries its verse square number and, where the verse names one, the devata it seats there (28 squares have none). Fitting that grid to YOUR polygon is a computed layout convention, not a classical measurement. "brahmasthan" = just the central sacred zone that must stay unbuilt. Returns which mandala cell/devata falls where on the plot.',
+      inputSchema: z.object({
+        scheme: VastuMandalaSchemeEnum.describe('Which mandala grid to project.'),
+        plotPolygon: z.array(VastuPlotPointSchema).min(3)
+          .describe('Plot boundary as an array of >=3 [x, y] points, in plan-view coordinates (e.g. meters or feet).'),
+        bearingDeg: z.number().min(0).max(360).optional()
+          .describe('True-north bearing of the plot in degrees (0-360). Default: 0 (grid already north-aligned).'),
+      }),
     },
     async (args) => safeTool(async () => {
       const body: Record<string, unknown> = { plotPolygon: args.plotPolygon };
@@ -152,13 +160,15 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
     })
   );
 
-  server.tool(
+  server.registerTool(
     'vastu_generate_plan',
-    'Generate a Vastu-compliant floor plan from a high-level brief instead of an explicit room list — give it plot dimensions plus a room programme (BHK, bathrooms, parking, pooja room, etc.) and it infers and places the rooms. Returns up to 3 ranked variants.',
     {
-      plot: VastuPlotSchema.describe('Plot dimensions and orientation.'),
-      requirements: VastuPlanRequirementsSchema
-        .describe('Complete room programme: bedrooms or BHK, toilets or bathrooms, floors, and explicit inclusion flags. No default brief.'),
+      description: 'Generate a Vastu-compliant floor plan from a high-level brief instead of an explicit room list — give it plot dimensions plus a room programme (BHK, bathrooms, parking, pooja room, etc.) and it infers and places the rooms. Returns up to 3 ranked variants.',
+      inputSchema: z.object({
+        plot: VastuPlotSchema.describe('Plot dimensions and orientation.'),
+        requirements: VastuPlanRequirementsSchema
+          .describe('Complete room programme: bedrooms or BHK, toilets or bathrooms, floors, and explicit inclusion flags. No default brief.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const body: Record<string, unknown> = { plot: args.plot };
@@ -168,13 +178,15 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
     })
   );
 
-  server.tool(
+  server.registerTool(
     'vastu_declination',
-    'Look up a coarse magnetic-declination reference estimate for India. The result is unverified and is not field calibration; do not treat it as a verified compass correction.',
     {
-      lat: z.number().min(-90).max(90).describe('Location latitude.'),
-      lon: z.number().min(-180).max(180).describe('Location longitude.'),
-      date: z.string().optional().describe('ISO date to compute the epoch-adjusted declination for. Default: today.'),
+      description: 'Get the magnetic declination at a place: how many degrees a compass points east (+) or west (-) of true north, from the World Magnetic Model 2025 at sea level. True bearing = compass bearing + declinationDeg. Works worldwide for dates from 2025-01-01 to 2029-12-31, except at the poles and where a compass does not work. It does not correct for iron, magnets or wiring near the compass.',
+      inputSchema: z.object({
+        lat: z.number().min(-90).max(90).describe('Location latitude.'),
+        lon: z.number().min(-180).max(180).describe('Location longitude.'),
+        date: z.string().optional().describe('ISO date to compute the epoch-adjusted declination for. Default: today.'),
+      }),
     },
     async (args) => safeTool(async () => {
       const params: Record<string, string> = { lat: String(args.lat), lon: String(args.lon) };
@@ -186,13 +198,15 @@ export function registerVastuTools(server: McpServer, client: VedikaApiClient, o
 
   if (options.anyOperation === false) return;
 
-  server.tool(
+  server.registerTool(
     'vastu_operation',
-    `Call any Vastu Shastra operation directly by its path suffix under /v2/astrology/vastu/ — for the long tail of the ${VASTU_OPERATIONS.length}-operation surface not covered by the dedicated vastu_* tools. Examples: "entrance/recommend", "entrance/pada", "entrance/obstruction-check", "placement/borewell", "placement/main-gate", "score/overall", "score/zone-wise", "specialized/temple", "timing/grihapravesh", "timing/bhumi-pujan", "plot/shape", "plot/slope", "compound/wall-analysis", "elements/distribution", "plan/analyze", "plan/optimize", "direction/sun-path", "ar/true-north-calibrate". Prefer a dedicated vastu_* tool when your need matches one.`,
     {
-      op: z.string().describe('Path suffix under /v2/astrology/vastu/, e.g. "score/overall" or "placement/borewell". A leading slash or surrounding whitespace is trimmed.'),
-      params: z.record(z.string(), z.unknown()).default({}).describe('Request body for the operation. Shape depends on the operation.'),
-      idempotencyKey: z.string().min(1).max(200).optional().describe('Required for assessments/batch and plan/instant-report. Retain the same key for retries of one batch or report; use a new key for a new one. Sent as the Idempotency-Key header, outside the body.'),
+      description: `Call any Vastu Shastra operation directly by its path suffix under /v2/astrology/vastu/ — for the long tail of the ${VASTU_OPERATIONS.length}-operation surface not covered by the dedicated vastu_* tools. Examples: "entrance/recommend", "entrance/pada", "entrance/obstruction-check", "placement/borewell", "placement/main-gate", "score/overall", "score/zone-wise", "specialized/temple", "timing/grihapravesh", "timing/bhumi-pujan", "plot/shape", "plot/slope", "compound/wall-analysis", "elements/distribution", "plan/analyze", "plan/optimize", "direction/sun-path", "ar/true-north-calibrate". Prefer a dedicated vastu_* tool when your need matches one.`,
+      inputSchema: z.object({
+        op: z.string().describe('Path suffix under /v2/astrology/vastu/, e.g. "score/overall" or "placement/borewell". A leading slash or surrounding whitespace is trimmed.'),
+        params: z.record(z.string(), z.unknown()).default({}).describe('Request body for the operation. Shape depends on the operation.'),
+        idempotencyKey: z.string().min(1).max(200).optional().describe('Required for assessments/batch and plan/instant-report. Retain the same key for retries of one batch or report; use a new key for a new one. Sent as the Idempotency-Key header, outside the body.'),
+      }),
     },
     async (args) => safeTool(async () => {
       // Path-safety: `op` is agent-supplied and appended to the URL, so it must

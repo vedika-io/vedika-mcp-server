@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { McpServer } from '@modelcontextprotocol/server';
 
 import { VedikaApiClient } from '../src/client.js';
 import { registerAllTools } from '../src/tools/index.js';
@@ -89,6 +88,14 @@ test('a long question, stop, a PDF by link and the caller\'s retry key go out', 
     attachments: [{ type: 'document', title: 'report', source: { type: 'url', url: 'https://example.com/report.pdf' } }],
   });
   assert.equal(sent[0]!.headers['Idempotency-Key'], 'caller-key-0000001');
+});
+
+test('as many stops as the caller needs go out', async (t) => {
+  const { call, sent } = await connect(t, 200, { success: true, response: 'ok' });
+  const stop = ['END', '###', '\n\n', 'समाप्त', 'x'.repeat(65)];
+  const result = await call('vedika_ai_chat', { question: 'btaiye meri dasha', stop });
+  assert.equal(result.isError, false, JSON.stringify(result.content));
+  assert.deepEqual(sent[0]!.body, { question: 'btaiye meri dasha', stop });
 });
 
 test('a setting that is left out is not sent', async (t) => {

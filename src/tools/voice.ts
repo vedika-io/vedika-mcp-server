@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { safeTool, SafeToolInputError, type McpContent } from '../tool-wrapper.js';
 
@@ -8,20 +8,22 @@ const MIME_TYPES = ['audio/wav', 'audio/mpeg', 'audio/mp4', 'audio/webm', 'audio
 const MAX_AUDIO_TEXT_CHARS = 7_000_000;
 
 export function registerVoiceTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_voice_ask',
-    'Ask an astrology question as a recording and get a spoken answer back. Send the recording as base64 in audioBase64. Personal questions need birthDetails; set allowGeneral to true for a general answer without a chart. Charged to your Vedika wallet per call; see https://vedika.io/pricing.',
     {
-      audioBase64: z.string().min(1).max(MAX_AUDIO_TEXT_CHARS).describe('The recorded question, base64 (no data: prefix).'),
-      mimeType: z.enum(MIME_TYPES).describe('Format of the recording.'),
-      birthDetails: z.object({
-        datetime: z.string().describe('Birth date+time ISO 8601'),
-        latitude: z.number().min(-90).max(90),
-        longitude: z.number().min(-180).max(180),
-        timezone: z.string().describe('UTC offset "+05:30" or IANA "Asia/Kolkata"'),
-      }).optional().describe('Birth details for personal questions.'),
-      language: z.string().max(16).optional().describe('Language hint such as "hi" or "ta".'),
-      allowGeneral: z.boolean().optional().describe('Answer without a birth chart.'),
+      description: 'Ask an astrology question as a recording and get a spoken answer back. Send the recording as base64 in audioBase64. Personal questions need birthDetails; set allowGeneral to true for a general answer without a chart. Charged to your Vedika wallet per call; see https://vedika.io/pricing.',
+      inputSchema: z.object({
+        audioBase64: z.string().min(1).max(MAX_AUDIO_TEXT_CHARS).describe('The recorded question, base64 (no data: prefix).'),
+        mimeType: z.enum(MIME_TYPES).describe('Format of the recording.'),
+        birthDetails: z.object({
+          datetime: z.string().describe('Birth date+time ISO 8601'),
+          latitude: z.number().min(-90).max(90),
+          longitude: z.number().min(-180).max(180),
+          timezone: z.string().describe('UTC offset "+05:30" or IANA "Asia/Kolkata"'),
+        }).optional().describe('Birth details for personal questions.'),
+        language: z.string().max(16).optional().describe('Language hint such as "hi" or "ta".'),
+        allowGeneral: z.boolean().optional().describe('Answer without a birth chart.'),
+      }),
     },
     async (args) => safeTool(async () => {
       let bytes: Uint8Array<ArrayBuffer>;
