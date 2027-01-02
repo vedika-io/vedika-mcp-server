@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { z, type ZodRawShape } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ZodObject } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../src/client.js';
 import { registerConversationTool, registerConversationTools } from '../src/tools/conversation.js';
 
@@ -10,8 +10,8 @@ type Result = { content: Array<{ type: 'text'; text: string }>; isError?: boolea
 function capture(register: (server: McpServer, client: VedikaApiClient) => void) {
   const tools = new Map<string, (args: Record<string, unknown>) => Promise<Result>>();
   const calls: Array<{ path: string; body: unknown }> = [];
-  const server = { tool: (name: string, _text: string, shape: ZodRawShape, run: (args: Record<string, unknown>) => Promise<Result>) => {
-    tools.set(name, async (args) => run(z.object(shape).parse(args)));
+  const server = { registerTool: (name: string, config: { inputSchema: ZodObject }, run: (args: Record<string, unknown>) => Promise<Result>) => {
+    tools.set(name, async (args) => run(config.inputSchema.parse(args)));
   } } as unknown as McpServer;
   const client = { post: async (path: string, body: unknown) => {
     calls.push({ path, body });

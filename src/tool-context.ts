@@ -1,17 +1,18 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { CLIENT_INFO_META_KEY, type McpServer, type ServerContext } from '@modelcontextprotocol/server';
 
 type ClientInfo = { name?: string; version?: string };
 
-/** One server: its session id and its MCP client. Never shared, because one process can serve many customers. */
-interface ServerContext {
-  session: () => string;
-  client: () => ClientInfo | undefined;
+/** One tool call: its server's session id and its MCP client. Never shared, because one process can serve many customers. */
+interface ActiveTool {
+  tool: string;
+  session: string;
+  client: ClientInfo | undefined;
 }
 
-const activeTool = new AsyncLocalStorage<{ tool: string; server: ServerContext }>();
+const activeTool = new AsyncLocalStorage<ActiveTool>();
 
 /** `<name>/<version>` of the MCP client, only when it is a short plain label. */
 function clientLabel(info: ClientInfo | undefined): string | undefined {
@@ -28,37 +29,31 @@ function clientLabel(info: ClientInfo | undefined): string | undefined {
 export function toolHeaders(): Record<string, string> {
   const active = activeTool.getStore();
   if (active === undefined) return {};
-  const client = clientLabel(active.server.client());
+  const client = clientLabel(active.client);
   return {
     'x-vedika-mcp-tool': active.tool,
-    'x-vedika-mcp-session': active.server.session(),
+    'x-vedika-mcp-session': active.session,
     ...(client === undefined ? {} : { 'x-vedika-mcp-client': client }),
   };
 }
 
-type Register = (name: string, ...rest: unknown[]) => unknown;
+type ToolHandler = (...args: unknown[]) => unknown;
+type Register = (name: string, config: object, handler: ToolHandler) => unknown;
 
 /** Run every tool handler `server` registers from now on with its tool name in scope. */
 export function trackToolCalls(server: McpServer): void {
-  const target = server as unknown as Record<'tool' | 'registerTool', Register> & {
-    server?: { getClientVersion?: () => ClientInfo | undefined };
-  };
+  const target = server as unknown as { registerTool: Register };
   // Made at the first tool call, never while this file loads: Cloudflare refuses to start a Worker that makes a
   // random value before its first request, and the remote gateway Worker runs this same file.
   let session: string | undefined;
-  const context: ServerContext = {
-    session: () => (session ??= randomUUID()),
-    client: () => target.server?.getClientVersion?.(),
-  };
-  for (const method of ['tool', 'registerTool'] as const) {
-    const original = target[method];
-    if (typeof original !== 'function') continue;
-    target[method] = (name: string, ...rest: unknown[]) => {
-      const handler = rest.at(-1);
-      if (typeof handler === 'function') {
-        rest[rest.length - 1] = (...args: unknown[]) => activeTool.run({ tool: name, server: context }, () => handler(...args));
-      }
-      return original.call(server, name, ...rest);
-    };
-  }
+  const register = target.registerTool;
+  target.registerTool = (name, config, handler) =>
+    register.call(server, name, config, (...args) => {
+      // From 2026-07-28 on a client names itself in every request; before that once, when it connects.
+      const context = args.at(-1) as ServerContext | undefined;
+      // The library's type for the envelope lists no keys, though its key names are public.
+      const envelope = context?.mcpReq?.envelope as Partial<Record<typeof CLIENT_INFO_META_KEY, ClientInfo>> | undefined;
+      const client = envelope?.[CLIENT_INFO_META_KEY] ?? server.server.getClientVersion();
+      return activeTool.run({ tool: name, session: (session ??= randomUUID()), client }, () => handler(...args));
+    });
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 import { resolveVedikaBaseUrl, VedikaApiClient } from '../src/client.js';
 import { VedikaApiError } from '../src/errors.js';
@@ -135,7 +135,7 @@ function capture(register: (s: McpServer, c: VedikaApiClient) => void) {
   let handler!: (a: Record<string, unknown>) => Promise<unknown>;
   const calls: Array<{ method: string; path: string; payload?: unknown }> = [];
   register(
-    { tool: (...a: unknown[]) => { handler = a.at(-1) as typeof handler; } } as unknown as McpServer,
+    { registerTool: (...a: unknown[]) => { handler = a.at(-1) as typeof handler; } } as unknown as McpServer,
     {
       get: async (path: string, params?: unknown) => { calls.push({ method: 'GET', path, payload: params }); return {}; },
       post: async (path: string, body: unknown) => { calls.push({ method: 'POST', path, payload: body }); return {}; },

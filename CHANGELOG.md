@@ -2,6 +2,33 @@
 
 Newest first. Each release is `## [version] - date`.
 
+## [2.3.0] - 2027-01-02
+
+### Added
+- The server speaks the MCP version of 2026-07-28. Clients of the 2025 versions work as before: the first message a client sends decides.
+- `vastu_operation` checks a length and a width by the traditional Ayadi sums (`POST /v2/vastu/plot/ayadi`).
+- The entry in the official MCP registry shows the Vedika logo.
+
+### Changed
+- A call to a tool that does not exist is answered with the protocol error `-32602`, not with a tool result marked as an error.
+- Tool schemas are written in JSON Schema 2020-12, the form the protocol expects. They were draft-07.
+- Some refusals of wrong arguments are worded differently.
+- Installing the package brings 4 other packages, not 94: the protocol library no longer comes with a web server.
+
+### Fixed
+- The hosted server takes a request of up to 10 MiB. It refused a recording for `vedika_voice_ask` above 4 MiB, which the API accepts.
+- `vedika_tarot_daily` no longer takes `date` or `deck`, and `vedika_tarot_draw` no longer takes `deck`. The API read none of them and charged for today's Rider-Waite answer.
+- `vastu_declination` says what it returns: the World Magnetic Model 2025 for any place. It still described the India-only estimate that the API replaced in September 2026.
+
+## [2.2.2] - 2026-12-30
+
+### Changed
+- `vedika_ai_chat` `maxTokens` is the most tokens the model may write, its thinking included, and is sent as you set it.
+- The official MCP registry lists this package and the hosted server in one entry, `io.vedika/vedika-mcp-server`.
+
+### Fixed
+- `vedika_ai_chat` takes as many `stop` sequences as the API does; it refused a fifth.
+
 ## [2.2.1] - 2026-12-26
 
 ### Added

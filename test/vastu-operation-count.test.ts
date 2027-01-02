@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 import type { VedikaApiClient } from '../src/client.js';
 import { registerVastuTools, VASTU_OPERATIONS } from '../src/tools/vastu.js';
@@ -14,8 +14,8 @@ import { registerVastuTools, VASTU_OPERATIONS } from '../src/tools/vastu.js';
 function toolDescriptions(): Map<string, string> {
   const descriptions = new Map<string, string>();
   const server = {
-    tool: (...args: unknown[]) => {
-      descriptions.set(args[0] as string, args[1] as string);
+    registerTool: (name: string, config: { description: string }) => {
+      descriptions.set(name, config.description);
     },
   } as unknown as McpServer;
   registerVastuTools(server, {} as VedikaApiClient);
@@ -23,7 +23,7 @@ function toolDescriptions(): Map<string, string> {
 }
 
 test('the Vastu operation list is complete and has no duplicates', () => {
-  assert.equal(VASTU_OPERATIONS.length, 144);
+  assert.equal(VASTU_OPERATIONS.length, 145);
   assert.equal(new Set(VASTU_OPERATIONS).size, VASTU_OPERATIONS.length);
   for (const op of VASTU_OPERATIONS) assert.match(op, /^[a-z0-9]+(?:[/-][a-z0-9]+)*$/);
 });

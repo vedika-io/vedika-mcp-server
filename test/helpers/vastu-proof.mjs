@@ -9,14 +9,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+// The installed package brings no client: this one is the source folder's own.
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 
 const pkg = process.env.VEDIKA_MCP_PACKAGE_DIR
   ? resolve(process.env.VEDIKA_MCP_PACKAGE_DIR)
   : resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(resolve(pkg, 'package.json'));
-const { McpServer } = await import(require.resolve('@modelcontextprotocol/sdk/server/mcp.js'));
-const { Client } = await import(require.resolve('@modelcontextprotocol/sdk/client/index.js'));
-const { InMemoryTransport } = await import(require.resolve('@modelcontextprotocol/sdk/inMemory.js'));
+const { McpServer } = await import(require.resolve('@modelcontextprotocol/server'));
 const { registerAllTools } = await import(pathToFileURL(resolve(pkg, 'dist/tools/index.js')).href);
 const { VedikaApiClient } = await import(pathToFileURL(resolve(pkg, 'dist/client.js')).href);
 const names = ['vastu_job_artifact', 'vastu_job_cancel', 'vastu_job_results', 'vastu_job_status', 'vastu_job_submit'];

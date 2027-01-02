@@ -6,9 +6,14 @@ The server calls the documented Vedika API operations. Calculation and interpret
 
 ## Discovery metadata
 
-The `server.json` descriptor identifies this package as `io.github.vedika-io/vedika-mcp-server` and uses standard input/output transport. It declares `VEDIKA_API_KEY` as a required secret environment variable. Supply your key in your MCP client's private environment settings; the descriptor contains no key value.
+The `server.json` descriptor identifies this package as `io.vedika/vedika-mcp-server` and uses standard input/output transport. It declares `VEDIKA_API_KEY` as a required secret environment variable. Supply your key in your MCP client's private environment settings; the descriptor contains no key value.
 
 ## Quick Start
+
+Nothing to install: point your MCP client at `https://mcp.vedika.io/mcp` (streamable HTTP) and send your key as
+`Authorization: Bearer vk_live_your_key_here`. This server runs version 2.3.0.
+
+To run it on your own machine, install the npm package. Its newest version is 2.2.1.
 
 ```bash
 npm install -g @vedika-io/mcp-server
@@ -75,23 +80,25 @@ Add to `.claude/settings.local.json`:
 
 ### Cursor
 
-Add to Cursor Settings > MCP Servers:
+Add to `~/.cursor/mcp.json` for all your projects, or to `.cursor/mcp.json` inside one project:
 
 ```json
 {
-  "vedika": {
-    "command": "npx",
-    "args": ["-y", "@vedika-io/mcp-server@2.2.1"],
-    "env": {
-      "VEDIKA_API_KEY": "vk_live_your_key_here"
+  "mcpServers": {
+    "vedika": {
+      "command": "npx",
+      "args": ["-y", "@vedika-io/mcp-server@2.2.1"],
+      "env": {
+        "VEDIKA_API_KEY": "YOUR_API_KEY"
+      }
     }
   }
 }
 ```
 
-### Windsurf
+### Devin Desktop (Windsurf)
 
-Add to `~/.windsurf/mcp_config.json`:
+Add to `~/.config/devin/mcp_config.json` (on Windows `%APPDATA%\devin\mcp_config.json`; an older Windsurf reads `~/.codeium/windsurf/mcp_config.json`):
 
 ```json
 {
@@ -196,7 +203,7 @@ Your own tools stay in your agent: it can call them itself, before or after it a
 
 | Tool | Description |
 |------|-------------|
-| `vedika_tarot_draw` | Draw tarot cards in single, three-card, celtic-cross, horseshoe, relationship, or career spreads. Rider-Waite, Thoth, or Marseille decks. |
+| `vedika_tarot_draw` | Draw tarot cards in single, three-card, celtic-cross, horseshoe, relationship, or career spreads, from the Rider-Waite deck. |
 | `vedika_tarot_daily` | Card of the day with meanings, keywords, and daily guidance. Cached per day. |
 | `vedika_iching_cast` | Cast an I Ching hexagram (yarrow or coin method). Primary hexagram + changing lines + transformed hexagram. |
 
@@ -252,7 +259,7 @@ Your own tools stay in your agent: it can call them itself, before or after it a
 | `vastu_room_placement` | Placement guidance for one room type in one zone |
 | `vastu_mandala_project` | Project a Vastu Purusha Mandala grid onto a plot polygon |
 | `vastu_generate_plan` | Generate a Vastu-compliant plan from a plot and room programme |
-| `vastu_declination` | Coarse magnetic-declination reference estimate |
+| `vastu_declination` | Degrees a compass points from true north at a place (World Magnetic Model 2025) |
 | `vastu_operation` | Call any other Vastu operation by path suffix. `assessments/batch` requires a retained `idempotencyKey` |
 | `vastu_job_submit`, `vastu_job_status`, `vastu_job_results`, `vastu_job_cancel`, `vastu_job_artifact` | Bulk Vastu jobs and artifacts (see below) |
 
@@ -363,19 +370,23 @@ Accepts both English and Hindi (Roman transliteration):
 
 ## Output Examples
 
+A tool returns the whole answer of the API as JSON. These samples are real answers cut short, and for the
+calculations they show a part of `data`. The birth is 15 June 1990, 10:30 in New Delhi
+(14:30 for the Ba Zi chart).
+
 ### vedika_birth_chart (type: "kundli")
 
 ```json
 {
-  "ascendant": { "sign": "Virgo", "degree": 14.23, "nakshatra": "Hasta", "pada": 2 },
+  "ascendant": {"sign": "Leo", "degree": 6.01, "nakshatra": {"name": "Magha", "lord": "Ketu", "pada": 2}},
   "planets": [
-    { "name": "Sun", "sign": "Taurus", "house": 9, "degree": 0.85, "nakshatra": "Krittika", "pada": 4, "retrograde": false, "dignity": "Neutral" },
-    { "name": "Moon", "sign": "Cancer", "house": 11, "degree": 22.14, "nakshatra": "Ashlesha", "pada": 3, "retrograde": false, "dignity": "Own" },
-    { "name": "Mars", "sign": "Pisces", "house": 7, "degree": 6.52, "nakshatra": "Uttara Bhadrapada", "pada": 2, "retrograde": false, "dignity": "Neutral" }
+    {"name": "Sun", "sign": "Gemini", "house": 11, "degree": 0.12, "nakshatra": {"name": "Mrigashira", "lord": "Mars", "pada": 3}, "isRetrograde": false},
+    {"name": "Moon", "sign": "Aquarius", "house": 7, "degree": 17.75, "nakshatra": {"name": "Shatabhisha", "lord": "Rahu", "pada": 4}, "isRetrograde": false},
+    {"name": "Mars", "sign": "Pisces", "house": 8, "degree": 17.1, "nakshatra": {"name": "Revati", "lord": "Mercury", "pada": 1}, "isRetrograde": false}
   ],
   "houses": [
-    { "house": 1, "sign": "Virgo", "degree": 14.23, "lord": "Mercury" },
-    { "house": 2, "sign": "Libra", "degree": 12.15, "lord": "Venus" }
+    {"number": 1, "sign": "Leo", "lord": "Sun"},
+    {"number": 2, "sign": "Virgo", "lord": "Mercury"}
   ]
 }
 ```
@@ -384,15 +395,15 @@ Accepts both English and Hindi (Roman transliteration):
 
 ```json
 {
-  "currentDasha": {
-    "mahadasha": { "planet": "Jupiter", "start": "2020-03-15", "end": "2036-03-15" },
-    "antardasha": { "planet": "Saturn", "start": "2024-09-01", "end": "2027-03-15" },
-    "pratyantar": { "planet": "Mercury", "start": "2025-11-20", "end": "2026-04-30" }
+  "current_dasha": {
+    "maha_dasha": {"planet": "Saturn", "start_date": "2009-06-29", "end_date": "2028-06-29"},
+    "antar_dasha": {"planet": "Jupiter", "start_date": "2025-12-17", "end_date": "2028-06-29"},
+    "pratyantar_dasha": {"planet": "Mercury", "start_date": "2026-09-12", "end_date": "2027-01-22"}
   },
-  "dashaTimeline": [
-    { "planet": "Ketu", "start": "1990-06-15", "end": "1997-06-15", "years": 7 },
-    { "planet": "Venus", "start": "1997-06-15", "end": "2017-06-15", "years": 20 },
-    { "planet": "Sun", "start": "2017-06-15", "end": "2023-06-15", "years": 6 }
+  "maha_dasha": [
+    {"planet": "Rahu", "start_date": "1990-06-15", "end_date": "1993-06-29", "duration_years": 3.04},
+    {"planet": "Jupiter", "start_date": "1993-06-29", "end_date": "2009-06-29", "duration_years": 16.0},
+    {"planet": "Saturn", "start_date": "2009-06-29", "end_date": "2028-06-29", "duration_years": 19.0}
   ]
 }
 ```
@@ -401,13 +412,14 @@ Accepts both English and Hindi (Roman transliteration):
 
 ```json
 {
-  "spread": "three-card",
-  "cards": [
-    { "position": "past", "card": "The Tower", "number": 16, "suit": "major", "reversed": false, "meaning": "Sudden upheaval, revelation, awakening" },
-    { "position": "present", "card": "Two of Cups", "number": 2, "suit": "cups", "reversed": false, "meaning": "Partnership, harmony, mutual attraction" },
-    { "position": "future", "card": "The Star", "number": 17, "suit": "major", "reversed": false, "meaning": "Hope, renewal, inspiration, serenity" }
-  ],
-  "deck": "rider-waite"
+  "reading": {
+    "cards": [
+      { "position": { "name": "Past" }, "card": { "name": "Ace of Wands" }, "isReversed": true, "message": { "meaning": "A good idea with no fuel under it yet." } },
+      { "position": { "name": "Present" }, "card": { "name": "Ten of Pentacles" }, "isReversed": false, "message": { "meaning": "Family, home and wealth that last beyond one life." } },
+      { "position": { "name": "Future" }, "card": { "name": "Six of Swords" }, "isReversed": false, "message": { "meaning": "A crossing from rough water into calm." } }
+    ],
+    "summary": "The reading opens with Ace of Wands and closes with Six of Swords."
+  }
 }
 ```
 
@@ -430,37 +442,43 @@ Accepts both English and Hindi (Roman transliteration):
 
 ### vedika_compatibility (type: "guna-milan")
 
+For the couple in "Matrimony Match" above.
+
 ```json
 {
-  "totalScore": 26,
-  "maxScore": 36,
-  "recommendation": "Good match",
-  "factors": [
-    { "name": "Varna", "score": 1, "maxScore": 1, "description": "Spiritual compatibility" },
-    { "name": "Vashya", "score": 2, "maxScore": 2, "description": "Mutual attraction" },
-    { "name": "Tara", "score": 3, "maxScore": 3, "description": "Birth star compatibility" },
-    { "name": "Yoni", "score": 3, "maxScore": 4, "description": "Physical compatibility" },
-    { "name": "Graha Maitri", "score": 5, "maxScore": 5, "description": "Mental compatibility" },
-    { "name": "Gana", "score": 5, "maxScore": 6, "description": "Temperament" },
-    { "name": "Bhakoot", "score": 7, "maxScore": 7, "description": "Health & wealth" },
-    { "name": "Nadi", "score": 0, "maxScore": 8, "description": "Genetic compatibility" }
-  ],
-  "mangalDosha": { "male": false, "female": true, "compatible": true }
+  "total_points": 13.5,
+  "maximum_points": 36,
+  "match_result": "Not Compatible",
+  "gunaDetails": {
+    "bhakoot": {"score": 0.0, "maxPoints": 7},
+    "gana": {"score": 6.0, "maxPoints": 6},
+    "grahaMaitri": {"score": 4.0, "maxPoints": 5},
+    "nadi": {"score": 0.0, "maxPoints": 8},
+    "tara": {"score": 1.5, "maxPoints": 3},
+    "varna": {"score": 1.0, "maxPoints": 1},
+    "vasya": {"score": 1.0, "maxPoints": 2},
+    "yoni": {"score": 0.0, "maxPoints": 4}
+  },
+  "doshas": [
+    {"doshaName": "Mangal Dosha", "present": true, "cancelled": true},
+    {"doshaName": "Nadi Dosha", "present": true, "cancelled": false},
+    {"doshaName": "Bhakoot Dosha", "present": true, "cancelled": false}
+  ]
 }
 ```
 
 ### vedika_panchang (element: "full")
 
+For 13 March 2026 in New Delhi.
+
 ```json
 {
-  "date": "2026-03-13",
-  "vara": { "name": "Friday", "deity": "Shukra" },
-  "tithi": { "name": "Krishna Chaturdashi", "deity": "Shiva", "endTime": "2026-03-13T18:45:00+05:30" },
-  "nakshatra": { "name": "Purva Bhadrapada", "lord": "Jupiter", "endTime": "2026-03-13T22:10:00+05:30" },
-  "yoga": { "name": "Siddha", "endTime": "2026-03-13T15:30:00+05:30" },
-  "karana": { "name": "Vanija", "endTime": "2026-03-13T18:45:00+05:30" },
-  "sunrise": "06:28:00+05:30",
-  "sunset": "18:22:00+05:30"
+  "vara": {"lord": "Venus", "name": "Friday"},
+  "tithi": {"name": "Dashami", "paksha": {"name": "Krishna"}, "endsAt": "2026-03-14T08:11:27+05:30"},
+  "nakshatra": {"name": "Purva Ashadha", "lord": "Venus", "endsAt": "2026-03-14T03:03:17+05:30"},
+  "yoga": {"name": "Vyatipata", "endsAt": "2026-03-13T10:31:45+05:30"},
+  "karana": {"name": "Vanija", "endsAt": "2026-03-13T19:24:36+05:30"},
+  "sunMoon": {"sunrise": "2026-03-13T06:33:15+05:30", "sunset": "2026-03-13T18:28:29+05:30"}
 }
 ```
 
@@ -468,11 +486,10 @@ Accepts both English and Hindi (Roman transliteration):
 
 ```json
 {
-  "response": "Based on your birth chart, Jupiter is currently transiting your 7th house...",
-  "conversationId": "conv_abc123",
-  "tokens": { "input": 1250, "output": 480 },
-  "cost": 0.012,
-  "system": "vedic"
+  "response": "You have Cancer rising, with the Sun in Taurus in your eleventh house...",
+  "metadata": { "usage": { "input_tokens": 5120, "output_tokens": 640 }, "cost": { "costUsd": 0.01, "currency": "USD" } },
+  "followUps": ["Which months this year are most favourable for a job change?"],
+  "conversationId": "conv_8f3a21"
 }
 ```
 
@@ -480,37 +497,31 @@ Accepts both English and Hindi (Roman transliteration):
 
 ```json
 {
-  "sign": "aries",
   "period": "daily",
-  "date": "2026-03-13",
-  "prediction": {
-    "overall": "A favorable day for career decisions...",
-    "career": "Professional growth opportunities emerge...",
-    "love": "Venus influence brings harmony...",
-    "health": "Focus on physical activity...",
-    "finance": "Avoid impulsive spending..."
+  "periodStart": "2027-01-02",
+  "prediction": "It is a warm day for couples and for business partners.",
+  "predictions": {
+    "career": {"score": 79, "sentiment": "positive", "tip": "Document your achievements today - they matter for future reviews."}
   },
-  "luckyNumber": 7,
-  "luckyColor": "Red"
+  "luckyElements": {"luckyColor": "White", "luckyNumber": 33}
 }
 ```
 
 ### vedika_western_transits (type: "aspects")
 
+`planet1` is the planet in the sky, `planet2` the one in the birth chart.
+
 ```json
 {
-  "transitAspects": [
+  "aspects": [
     {
-      "transitPlanet": "Saturn",
-      "transitSign": "Pisces",
-      "transitDegree": 22.5,
-      "natalPlanet": "Moon",
-      "natalSign": "Gemini",
-      "natalDegree": 24.1,
-      "aspect": "Square",
-      "orb": 1.6,
-      "applying": true,
-      "influence": "challenging"
+      "planet1": {"name": "Sun"},
+      "aspect": {"angle": 60, "name": "Sextile"},
+      "planet2": {"name": "Moon"},
+      "orb": 0.3736,
+      "is_applying": false,
+      "exact_time": "2027-01-02T03:10:59Z",
+      "natalHouse": 5
     }
   ]
 }
@@ -520,15 +531,14 @@ Accepts both English and Hindi (Roman transliteration):
 
 ```json
 {
-  "walletBalance": 5456,
-  "currency": "USD",
-  "displayBalance": "$54.56",
-  "plan": "professional",
-  "subscriptionEndDate": "2026-04-01T00:00:00Z"
+  "balance": 2200,
+  "balanceUnit": "cents",
+  "balanceUsd": "22.00",
+  "currency": "USD"
 }
 ```
 
-> **Note:** `walletBalance` is in USD cents. Divide by 100 to display as dollars.
+> **Note:** `balance` is in USD cents. `balanceUsd` is the same amount in dollars.
 
 ---
 
@@ -575,19 +585,16 @@ Get your API key at [vedika.io/pricing](https://vedika.io/pricing).
 
 - **Runtime**: Node.js 20+
 - **Transport**: stdio (MCP standard)
-- **Dependencies**: `@modelcontextprotocol/sdk`, `zod` (zero other runtime deps)
+- **Protocol versions**: `2026-07-28`, and `2025-11-25` and older for clients that open with `initialize`. The
+  client's first message decides.
+- **Dependencies**: `@modelcontextprotocol/server`, `zod` (zero other runtime deps)
 - **HTTP**: Native `fetch` (no axios)
 - **Idempotency**: Every call carries one `Idempotency-Key`; Vastu scan operations carry their identity in the body and send none. A tool that takes an explicit `idempotencyKey` (`vedika_ai_chat`, Vastu batch, jobs and `vastu_operation`) sends yours, also as `x-request-id`.
 - **Retry**: One retry with 1s backoff on 5xx or a dropped connection, under the same key, so a paid call is charged once. 4xx responses, including 402 and 429, are never retried.
 - **Timeouts**: AI chat 120s, POST computation 30s, GET endpoints 15s
-- **Module format**: This package is ESM-only (`"type": "module"`). Running it
-  via `npx`/the `vedika-mcp-server` bin (the normal MCP-client setup above)
-  works regardless of your own project's module format. If you instead import
-  it as a library from a CommonJS project, plain `require('@vedika-io/mcp-server')`
-  will throw — use a dynamic import instead:
-  ```js
-  const { VedikaApiClient } = await import('@vedika-io/mcp-server');
-  ```
+- **Use**: the package is a program, not a library. Start it with `npx` or the `vedika-mcp-server` command, as in
+  the setup above, whatever module format your own project has. To call the API from your own code, use
+  [`@vedika-io/sdk`](https://www.npmjs.com/package/@vedika-io/sdk).
 
 ## Links
 

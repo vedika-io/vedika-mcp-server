@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 import { resolveVedikaBaseUrl, type VedikaApiClient } from '../src/client.js';
 import { registerChineseBaziTool } from '../src/tools/chinese-bazi.js';
 import { registerHoroscopeTool } from '../src/tools/horoscope.js';
+import { registerTarotDailyTool } from '../src/tools/tarot-daily.js';
+import { registerTarotDrawTool } from '../src/tools/tarot-draw.js';
 import { MCP_SERVER_USER_AGENT, MCP_SERVER_VERSION } from '../src/version.js';
 
 type ToolResult = {
@@ -20,6 +22,7 @@ type ApiCall = {
   method: 'GET' | 'POST';
   path: string;
   body?: Record<string, unknown>;
+  params?: Record<string, string>;
 };
 
 function captureTool(
@@ -29,7 +32,7 @@ function captureTool(
   const calls: ApiCall[] = [];
 
   const server = {
-    tool: (...args: unknown[]) => {
+    registerTool: (...args: unknown[]) => {
       const candidate = args.at(-1);
       assert.equal(typeof candidate, 'function');
       handler = candidate as ToolHandler;
@@ -37,8 +40,8 @@ function captureTool(
   } as unknown as McpServer;
 
   const client = {
-    get: async (path: string) => {
-      calls.push({ method: 'GET', path });
+    get: async (path: string, params?: Record<string, string>) => {
+      calls.push({ method: 'GET', path, ...(params ? { params } : {}) });
       return { ok: true };
     },
     post: async (path: string, body: Record<string, unknown>) => {
@@ -240,4 +243,14 @@ test('long AI-style timeouts are not retried', async () => {
     if (previousBaseUrl === undefined) delete process.env['VEDIKA_BASE_URL'];
     else process.env['VEDIKA_BASE_URL'] = previousBaseUrl;
   }
+});
+
+test('the tarot tools send nothing the API does not read', async () => {
+  const daily = captureTool(registerTarotDailyTool);
+  await daily.invoke({ date: '2026-01-01', deck: 'thoth' });
+  assert.deepEqual(daily.calls, [{ method: 'GET', path: '/v2/tarot/card-of-the-day' }]);
+
+  const draw = captureTool(registerTarotDrawTool);
+  await draw.invoke({ spread: 'single', deck: 'thoth' });
+  assert.deepEqual(draw.calls, [{ method: 'POST', path: '/v2/tarot/draw/single', body: { spread: 'single' } }]);
 });

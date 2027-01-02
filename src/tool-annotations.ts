@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 /** The four MCP behaviour hints every tool declares, so a client can decide what to ask first. */
 export interface ToolHints {
@@ -114,7 +114,7 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   vastu_room_placement: 'Room placement',
   vastu_mandala_project: 'Project the Vastu mandala',
   vastu_generate_plan: 'Generate a floor plan',
-  vastu_declination: 'Magnetic declination estimate',
+  vastu_declination: 'Magnetic declination',
   vastu_operation: 'Run a Vastu operation',
   vastu_job_submit: 'Submit a Vastu job',
   vastu_job_status: 'Vastu job status',
@@ -123,25 +123,18 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   vastu_job_artifact: 'Vastu job file',
 };
 
-type Register = (name: string, ...rest: unknown[]) => unknown;
+type ToolConfig = { annotations?: Record<string, unknown> };
+type Register = (name: string, config: ToolConfig, handler: unknown) => unknown;
 
 /** Give every tool `server` registers from now on its title and hints. */
 export function annotateTools(server: McpServer): void {
-  const target = server as unknown as Record<'tool' | 'registerTool', Register>;
-  for (const method of ['tool', 'registerTool'] as const) {
-    const original = target[method];
-    if (typeof original !== 'function') continue;
-    target[method] = (name: string, ...rest: unknown[]) => {
-      const hints = TOOL_ANNOTATIONS[name];
-      if (hints === undefined) throw new Error(`tool ${name} has no entry in TOOL_ANNOTATIONS`);
-      const title = TOOL_TITLES[name];
-      if (title === undefined) throw new Error(`tool ${name} has no entry in TOOL_TITLES`);
-      const registered = original.call(server, name, ...rest) as { title?: string; annotations?: Record<string, unknown> } | undefined;
-      if (registered !== null && typeof registered === 'object') {
-        registered.title = title;
-        registered.annotations = { ...registered.annotations, ...hints, title };
-      }
-      return registered;
-    };
-  }
+  const target = server as unknown as { registerTool: Register };
+  const register = target.registerTool;
+  target.registerTool = (name, config, handler) => {
+    const hints = TOOL_ANNOTATIONS[name];
+    if (hints === undefined) throw new Error(`tool ${name} has no entry in TOOL_ANNOTATIONS`);
+    const title = TOOL_TITLES[name];
+    if (title === undefined) throw new Error(`tool ${name} has no entry in TOOL_TITLES`);
+    return register.call(server, name, { ...config, title, annotations: { ...config.annotations, ...hints, title } }, handler);
+  };
 }

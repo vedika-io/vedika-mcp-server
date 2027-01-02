@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { VedikaApiClient } from '../client.js';
 import { safeTool } from '../tool-wrapper.js';
 
@@ -7,20 +7,22 @@ import { safeTool } from '../tool-wrapper.js';
 const ExtendHours = z.number().int().min(1).max(8760);
 
 export function registerConversationTool(server: McpServer, client: VedikaApiClient): void {
-  server.tool(
+  server.registerTool(
     'vedika_conversation',
-    'Manage multi-turn AI conversations. List recent active conversations (default 10, maximum 100, ordered by last activity). Pass data.nextCursor to continue, even after an empty page; stop at null. data.paginationAvailable=false means continuation is unavailable. Activity can change between calls; this is not a snapshot. Get a specific conversation with stored messages, delete one, keep one for longer, or make the older messages of a long one into a summary. Conversations are created automatically when you use vedika_ai_chat and persist for context continuity. Free.',
     {
-      action: z.enum(['list', 'get', 'delete', 'extend', 'compact'])
-        .describe('list=recent active conversations (bounded result). get=one by ID with messages. delete=remove. extend=keep it for more hours; an expired one is not reopened. compact=make its older messages into a summary now; the API also does this by itself when a chat needs it.'),
-      limit: z.number().int().min(1).max(100).optional()
-        .describe('Maximum conversations per list response. Default: 10. Maximum: 100.'),
-      cursor: z.string().min(1).max(2048).optional()
-        .describe('For list only: pass the prior data.nextCursor unchanged.'),
-      conversationId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional()
-        .describe('Required for get, delete, extend, compact actions.'),
-      hours: ExtendHours.optional()
-        .describe('For extend only: hours to add before the conversation expires, 1 to 8760. Default: 24.'),
+      description: 'Manage multi-turn AI conversations. List recent active conversations (default 10, maximum 100, ordered by last activity). Pass data.nextCursor to continue, even after an empty page; stop at null. data.paginationAvailable=false means continuation is unavailable. Activity can change between calls; this is not a snapshot. Get a specific conversation with stored messages, delete one, keep one for longer, or make the older messages of a long one into a summary. Conversations are created automatically when you use vedika_ai_chat and persist for context continuity. Free.',
+      inputSchema: z.object({
+        action: z.enum(['list', 'get', 'delete', 'extend', 'compact'])
+          .describe('list=recent active conversations (bounded result). get=one by ID with messages. delete=remove. extend=keep it for more hours; an expired one is not reopened. compact=make its older messages into a summary now; the API also does this by itself when a chat needs it.'),
+        limit: z.number().int().min(1).max(100).optional()
+          .describe('Maximum conversations per list response. Default: 10. Maximum: 100.'),
+        cursor: z.string().min(1).max(2048).optional()
+          .describe('For list only: pass the prior data.nextCursor unchanged.'),
+        conversationId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional()
+          .describe('Required for get, delete, extend, compact actions.'),
+        hours: ExtendHours.optional()
+          .describe('For extend only: hours to add before the conversation expires, 1 to 8760. Default: 24.'),
+      }),
     },
     async (args) => safeTool(async () => {
       if ((args.limit !== undefined || args.cursor !== undefined) && args.action !== 'list') {
@@ -77,14 +79,16 @@ export function registerConversationTools(server: McpServer, client: VedikaApiCl
   const reply = (result: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] });
   const refuse = (text: string) => ({ content: [{ type: 'text' as const, text }], isError: true as const });
 
-  server.tool(
+  server.registerTool(
     'vedika_conversation_history',
-    'Read AI conversations. list returns recent active conversations (default 10, maximum 100, ordered by last activity); pass data.nextCursor to continue, even after an empty page, and stop at null. data.paginationAvailable=false means continuation is unavailable. get returns one conversation with its stored messages. Free; changes nothing.',
     {
-      action: z.enum(['list', 'get']).describe('list=recent active conversations. get=one by ID with messages.'),
-      limit: z.number().int().min(1).max(100).optional().describe('For list only. Default: 10. Maximum: 100.'),
-      cursor: z.string().min(1).max(2048).optional().describe('For list only: pass the prior data.nextCursor unchanged.'),
-      conversationId: ConversationId.optional().describe('Required for get.'),
+      description: 'Read AI conversations. list returns recent active conversations (default 10, maximum 100, ordered by last activity); pass data.nextCursor to continue, even after an empty page, and stop at null. data.paginationAvailable=false means continuation is unavailable. get returns one conversation with its stored messages. Free; changes nothing.',
+      inputSchema: z.object({
+        action: z.enum(['list', 'get']).describe('list=recent active conversations. get=one by ID with messages.'),
+        limit: z.number().int().min(1).max(100).optional().describe('For list only. Default: 10. Maximum: 100.'),
+        cursor: z.string().min(1).max(2048).optional().describe('For list only: pass the prior data.nextCursor unchanged.'),
+        conversationId: ConversationId.optional().describe('Required for get.'),
+      }),
     },
     async (args) => safeTool(async () => {
       if (args.action === 'list') {
@@ -99,20 +103,24 @@ export function registerConversationTools(server: McpServer, client: VedikaApiCl
     })
   );
 
-  server.tool(
+  server.registerTool(
     'vedika_conversation_extend',
-    'Keep one AI conversation for longer before it expires. Free.',
     {
-      conversationId: ConversationId.describe('The conversation to keep.'),
-      hours: ExtendHours.optional().describe('Hours to add before it expires, 1 to 8760. Default: 24.'),
+      description: 'Keep one AI conversation for longer before it expires. Free.',
+      inputSchema: z.object({
+        conversationId: ConversationId.describe('The conversation to keep.'),
+        hours: ExtendHours.optional().describe('Hours to add before it expires, 1 to 8760. Default: 24.'),
+      }),
     },
     async (args) => safeTool(async () => reply(await client.post(`/api/v1/conversations/${args.conversationId}/extend`, { hours: args.hours ?? 24 })))
   );
 
-  server.tool(
+  server.registerTool(
     'vedika_conversation_delete',
-    'Delete one AI conversation and its stored messages. This cannot be undone. Free.',
-    { conversationId: ConversationId.describe('The conversation to delete.') },
+    {
+      description: 'Delete one AI conversation and its stored messages. This cannot be undone. Free.',
+      inputSchema: z.object({ conversationId: ConversationId.describe('The conversation to delete.') }),
+    },
     async (args) => safeTool(async () => reply(await client.delete(`/api/v1/conversations/${args.conversationId}`)))
   );
 }
